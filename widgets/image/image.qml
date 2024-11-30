@@ -23,7 +23,7 @@ ResizableRectangle {
 
     Connections {
         target: mouse
-        onClicked: {
+        function onClicked(mouse) {
             if (mouse.button === Qt.RightButton)
                 menu.popup();
         }
@@ -259,10 +259,10 @@ ResizableRectangle {
 
     Connections {
         target: sys_manager
-        onImage_countChanged: {
+        function onImage_countChanged() {
             menu.update_ch_menu();
         }
-        onNeed_update: {
+        function onNeed_update() {
             refresh();
         }
     }

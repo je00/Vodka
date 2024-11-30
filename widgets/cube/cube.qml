@@ -734,7 +734,7 @@ ResizableRectangle {
 
                             Connections {
                                 target: cube_entity.obj_mesh?cube_entity.obj_mesh:null
-                                onStatusChanged: {
+                                function onStatusChanged() {
                                     if (cube_entity.obj_mesh.status !== 2)
                                         return;
                                     if (cube_entity.first_run) {
@@ -893,6 +893,7 @@ ResizableRectangle {
 
         delegate: MySpinBox {
             id: angle_input
+            required property var model
             auto_size: false
             width: angle_offset_rect.width/3
             anchors.verticalCenter: parent.verticalCenter
@@ -966,6 +967,7 @@ ResizableRectangle {
 
         delegate: MySpinBox {
             id: position_input
+            required property var model
             auto_size: false
             width: position_offset_rect.width/3
             anchors.verticalCenter: parent.verticalCenter

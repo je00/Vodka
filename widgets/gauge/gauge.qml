@@ -335,6 +335,7 @@ ResizableRectangle {
                         }
 
                         delegate: Item {
+                            required property var model
                             z: ratio_rect_mouse.containsMouse?10:model.z
                             visible: {
                                 if (model.visible === undefined)
@@ -497,7 +498,7 @@ ResizableRectangle {
     Connections {
         // root.mouse：ResizableRectangle开放出来的MouseArea对象
         target: root.mouse
-        onClicked: {
+        function onClicked(mouse) {
             if (mouse.button === Qt.RightButton) {
                 menu.popup();
             }

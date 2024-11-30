@@ -61,7 +61,7 @@ ResizableRectangle {
 
     Connections {
         target: mouse
-        onClicked: {
+        function onClicked(mouse) {
             if (mouse.button === Qt.RightButton)
                 menu.popup();
         }
@@ -344,6 +344,7 @@ ResizableRectangle {
                 onObjectRemoved: light_menu.removeItem(object)
                 delegate: MyMenuItem {
                     id: ch_menu_item
+                    required property var model
                     text_center: true
                     property int index: model.index
                     text: model.name + ":"
@@ -430,7 +431,7 @@ ResizableRectangle {
             MyMenuItem {
                 text_center: true
                 visible: three_color_mode
-                text: qsTr("颜色 (阈值2, +∞ )")
+                text: qsTr("颜色 [阈值2, +∞ )")
                 tips_text: text + ":" + color
                 indicator_color: light_color3
                 color_mark_on: true

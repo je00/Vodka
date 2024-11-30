@@ -202,7 +202,9 @@ Style {
 
             Connections {
                 target: dialStyle
-                onUpdateStyle: backgroundCanvas.requestPaint();
+                function onUpdateStyle() {
+                    backgroundCanvas.requestPaint();
+                }
             }
 
             onPaint: {
@@ -224,7 +226,9 @@ Style {
         implicitHeight: __handleRadius * 2
         Connections {
             target: dialStyle
-            onUpdateStyle: handleCanvas.requestPaint();
+            function onUpdateStyle() {
+                handleCanvas.requestPaint();
+            }
         }
 
         onPaint: {

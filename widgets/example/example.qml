@@ -68,7 +68,7 @@ ResizableRectangle {
     Connections {
         // root.mouse：ResizableRectangle开放出来的MouseArea对象
         target: root.mouse
-        onClicked: {
+        function onClicked(mouse) {
             if (mouse.button === Qt.RightButton) {
                 menu.popup();
             }

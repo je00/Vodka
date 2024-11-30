@@ -40,7 +40,7 @@ ResizableRectangle {
 
     Connections {
         target: mouse
-        onClicked: {
+        function onClicked(mouse) {
             if (mouse.button === Qt.RightButton)
                 menu.popup();
         }

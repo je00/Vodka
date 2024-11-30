@@ -41,7 +41,7 @@ ResizableRectangle {
 
     Connections {
         target: mouse
-        onClicked: {
+        function onClicked(mouse) {
             if (mouse.button === Qt.RightButton)
                 menu.popup();
         }
@@ -211,15 +211,15 @@ ResizableRectangle {
                     button_style.updateStyle();
                 }
 
-                onColorBt_Changed: {
+                function onColorBt_Changed() {
                     updateStyle();
                 }
 
-                onColorLight_Changed: {
+                function onColorLight_Changed() {
                     updateStyle();
                 }
 
-                onColorBorder_Changed: {
+                function onColorBorder_Changed() {
                     updateStyle();
                 }
             }
@@ -541,6 +541,7 @@ ResizableRectangle {
                 onObjectAdded: theme_menu.addMenu(object);
                 onObjectRemoved: theme_menu.removeMenu(object)
                 delegate: MyMenu {
+                    required property var model
                     text_center: true
                     title: model.text
                     color_mark_on: true

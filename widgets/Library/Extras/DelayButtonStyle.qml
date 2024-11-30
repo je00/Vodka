@@ -98,13 +98,19 @@ CircularButtonStyle {
 
             Connections {
                 target: control
-                onPressedChanged: backgroundCanvas.requestPaint()
-                onCheckedChanged: backgroundCanvas.requestPaint()
+                function onPressedChanged() {
+                    backgroundCanvas.requestPaint();
+                }
+                function onCheckedChanged() {
+                    backgroundCanvas.requestPaint();
+                }
             }
 
             Connections {
                 target: delayButtonStyle
-                onUpdateStyle: backgroundCanvas.requestPaint()
+                function onUpdateStyle() {
+                    backgroundCanvas.requestPaint();
+                }
             }
 
             onPaint: {
@@ -167,7 +173,7 @@ CircularButtonStyle {
         Connections {
             target: control
 //            onActivated: state = "activated"
-            onCheckedChanged: {
+            function onCheckedChanged() {
                 if (!control.checked)
                     state = "normal"
                 else
@@ -215,8 +221,10 @@ CircularButtonStyle {
 
             Connections {
                 target: delayButtonStyle
-                onProgressBarGradientChanged: progressBar.updateGradient()
-                onUpdateStyle: {
+                function onProgressBarGradientChanged() {
+                    progressBar.updateGradient();
+                }
+                function onUpdateStyle() {
                     progressBar.progress = 0;
                     progressBar.updateGradient()
                     progressBar.progress = Qt.binding(function(){
