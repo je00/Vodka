@@ -8,7 +8,6 @@ QT       -= gui
 
 TARGET = justfloat
 TEMPLATE = lib
-
 DEFINES += PRINTF_LIBRARY
 
 # The following define makes your compiler emit warnings if you use
@@ -32,7 +31,9 @@ HEADERS += \
 INCLUDEPATH += \
     ../shared/
 
-unix {
-    target.path = /usr/lib
-    INSTALLS += target
-}
+# 指定生成目录
+DESTDIR = $$OUT_PWD
+# 部署规则
+target.files = $$DESTDIR/$${TARGET}.dll
+target.path = C:/vofa+_publish/plugins/dataengines
+INSTALLS += target

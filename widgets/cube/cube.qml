@@ -846,8 +846,10 @@ ResizableRectangle {
             var axis_x = Qt.quaternion(0, 1, 0, 0);
             var axis_y = Qt.quaternion(0, 0, 1, 0);
 
-            axis_x = cross_product(start_rotation_, cross_product(axis_x, start_rotation));
-            axis_y = cross_product(start_rotation_, cross_product(axis_y, start_rotation));
+            // axis_x = cross_product(start_rotation_, cross_product(axis_x, start_rotation));
+            // axis_y = cross_product(start_rotation_, cross_product(axis_y, start_rotation));
+            axis_x = cross_product(cross_product(start_rotation_, axis_x), start_rotation);
+            axis_y = cross_product(cross_product(start_rotation_, axis_y), start_rotation);
 
             axis_x = Qt.vector3d(axis_x.x, axis_x.y, axis_x.z);
             axis_y = Qt.vector3d(axis_y.x, axis_y.y, axis_y.z);
