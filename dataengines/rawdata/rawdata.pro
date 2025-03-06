@@ -31,10 +31,18 @@ HEADERS += \
 INCLUDEPATH += \
     ../shared/
 
-# 指定生成目录
-DESTDIR = $$OUT_PWD
 # 部署规则
-target.files = $$DESTDIR/$${TARGET}.dll
-target.path = C:/vofa+_publish/plugins/dataengines
-INSTALLS += target
+win32 {
+    DESTDIR = $$OUT_PWD
+    target.files = $$DESTDIR/$${TARGET}.dll
+    target.path = C:/vofa+_publish/plugins/dataengines
+    INSTALLS += target
+}
+macx {
+    DESTDIR = $$OUT_PWD/..
+    target.files = $$DESTDIR/lib$${TARGET}.1.0.0.dylib
+    target.path = /Users/je0000/vofa+_publish/plugins/dataengines
+    INSTALLS += target
+}
+
 
