@@ -15,6 +15,14 @@ SUBDIRS += firewater \
 # }
 # INSTALLS += target
 
-target.files = ./generated/*.json
-target.path = C:/vofa+_publish/plugins/dataengines
-INSTALLS += target
+win32 {
+    target.files = ./generated/*.json
+    target.path = C:/vofa+_publish/plugins/dataengines
+    INSTALLS += target
+}
+
+macx {
+    target.files = ./generated/*.json
+    target.path = /Users/je0000/vofa+_publish/plugins/dataengines
+    INSTALLS += target
+}

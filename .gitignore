@@ -46,3 +46,5 @@ CMakeLists.txt.user*
 /widgets/simplifiedchinese.ts
 /*.vswp
 *.bak
+*DS_Store
+*build
