@@ -27,15 +27,17 @@ ResizableRectangle {
     property real to: 1000
     property real step_size: 1
     property bool loading: false
+    property real scaleToOrigin: Math.min(root.width/g_settings.applyVScale(220), root.height/g_settings.applyVScale(80))
+
     border.color: appTheme.lineColor
     border.width: (hovered||!theme.hideBorder)?g_settings.applyHScale(1):0
-    height: minimumHeight
-    width: g_settings.applyHScale(204)
-    minimumHeight:
-        (name_text.height + g_settings.applyVScale(16) + radius +
-         value_text.height)/(5/6)
-    //    minimumWidth: g_settings.applyHScale(204)
-    minimumWidth: Math.max(g_settings.applyHScale(204), value_text.text_width)
+    height: g_settings.applyHScale(80)
+    width: g_settings.applyHScale(220)
+    // minimumHeight:
+    //     (name_text.height + g_settings.applyVScale(16) + radius +
+    //      value_text.height)/(5/6)
+    // //    minimumWidth: g_settings.applyHScale(204)
+    // minimumWidth: Math.max(g_settings.applyHScale(204), value_text.text_width)
     radius: g_settings.applyHScale(5)
 
     Connections {
@@ -54,6 +56,9 @@ ResizableRectangle {
         radius: parent.radius
         opacity: theme.opacity
         color: theme.bgColor_
+        layer.enabled: theme.bgShadow && !root.changing_geo
+        layer.effect: MyDropShadow {
+        }
     }
 
 
@@ -63,6 +68,7 @@ ResizableRectangle {
         property color bgColor: appTheme.bgColor
         property color bgColor_: bgColorFollow?appTheme.bgColor:bgColor
         property bool hideBorder: false
+        property bool bgShadow: true
         property var ctx
         function get_ctx() {
             var ctx = {
@@ -71,6 +77,7 @@ ResizableRectangle {
                     'bgColor'      : "" + bgColor ,
                     'opacity'      : opacity      ,
                     'hideBorder'   : hideBorder   ,
+                    'bgShadow'     : bgShadow   ,
                 }
             }
 
@@ -111,7 +118,7 @@ ResizableRectangle {
             color: value_menu.attr.color
             enabled: !sys_manager.lock
             font.family: g_settings.fontFamilyNumber
-            font.pixelSize: value_menu.attr.font_size
+            font.pixelSize: value_menu.attr.font_size * scaleToOrigin
             anchors {
                 verticalCenter: parent.verticalCenter
                 horizontalCenter: parent.horizontalCenter
@@ -215,7 +222,8 @@ ResizableRectangle {
                 verticalCenter: parent.verticalCenter
                 left: parent.left
             }
-            font.pixelSize: name_menu.attr.font_size
+            font.pixelSize: name_menu.attr.font_size * scaleToOrigin
+            font.underline: mouse.containsMouse
             color: name_menu.attr.color
             width: Math.min(
                        parent.width - root_spinbox.width,
@@ -235,7 +243,7 @@ ResizableRectangle {
                 right: parent.right
             }
             font.pixelSize: Math.max(g_settings.fontPixelSizeNormal,
-                                     value_menu.attr.font_size/2)
+                                     value_menu.attr.font_size/2) * scaleToOrigin
             width: parent.width/2
             force_decimals: true
             decimals: value_menu.attr.decimal
@@ -483,12 +491,19 @@ ResizableRectangle {
                 }
             }
             MyMenuItem {
-                text_center: true
-                text: qsTr("隐藏外框")
-                checked: theme.hideBorder
+                text: qsTr("背景外框")
+                checked: !theme.hideBorder
                 onTriggered: {
                     theme.hideBorder =
                             !theme.hideBorder;
+                }
+            }
+            MyMenuItem {
+                text: qsTr("背景阴影")
+                checked: theme.bgShadow
+                onTriggered: {
+                    theme.bgShadow =
+                            !theme.bgShadow;
                 }
             }
         }

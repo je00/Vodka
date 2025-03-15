@@ -5,8 +5,8 @@ import "./effects"
 
 ResizableRectangle {
     id: root
-    width: g_settings.applyHScale(226)
-    height: g_settings.applyHScale(226)
+    width: g_settings.applyHScale(220)
+    height: g_settings.applyHScale(180)
     border.width: ((is_hide_border&&!hovered)?0:g_settings.applyHScale(1))
     property string path:  "image"
     property string title: "image"
@@ -18,7 +18,7 @@ ResizableRectangle {
     property string effect_file: effect_loader.file_name
     property var parameters: []
     property var parent_container
-//    property int image_tick: 0
+    property real scaleToOrigin: Math.min(root.width/g_settings.applyHScale(220), root.height/g_settings.applyVScale(180))
     color: "transparent"
 
     Connections {
@@ -39,7 +39,7 @@ ResizableRectangle {
     Connections {
         id: connections
         target: null
-        onDataChanged: {
+        function onDataChanged() {
             var parameters = [];
             for (var i = 0; i < target.count; i++) {
                 parameters[i] = target.get(i).value;
@@ -53,28 +53,62 @@ ResizableRectangle {
         id: image_rect
         anchors {
             fill: parent
-            margins: g_settings.applyVScale(12)
+            margins: g_settings.applyVScale(10)
         }
 
-        ShaderEffectSource {
-            id: theSource
-            smooth: true
-            hideSource: true
-            sourceItem: image
-        }
-
-        Image {
-            id: image
-            anchors {
-                top: parent.top
-                left: parent.left
-                right: parent.right
-                bottom: title_input.bottom
-                bottomMargin: is_hide_name?0:title_input.height
+        Rectangle {
+            id: image_border
+            // anchors.centerIn: parent
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: {
+                if (is_hide_name) {
+                    (parent.height - height)/2
+                } else {
+                    (parent.height - height - title_input.height)/2
+                }
             }
-            cache: false
-            source: "image://data/" + img_index
-            fillMode: Image.PreserveAspectFit
+
+            border.width: 1
+            color: "red"
+            property bool heightLager: image.sourceSize.height > image.sourceSize.width
+            width: {
+                var real_parent_height = parent.height;
+                if (!is_hide_name)
+                    real_parent_height = parent.height - title_input.height;
+
+                if (heightLager) {
+                    height * image.sourceSize.width / image.sourceSize.height
+                } else {
+                    Math.min(parent.width, (real_parent_height * image.sourceSize.width / image.sourceSize.height))
+                }
+            }
+            height: {
+                var real_parent_height = parent.height;
+                if (!is_hide_name)
+                    real_parent_height = parent.height - title_input.height;
+
+                if (heightLager) {
+                    Math.min(real_parent_height, (parent.width * image.sourceSize.height / image.sourceSize.width))
+                } else {
+                    width * image.sourceSize.height / image.sourceSize.width
+                }
+            }
+
+            ShaderEffectSource {
+                id: theSource
+                visible: false
+                smooth: true
+                hideSource: true
+                sourceItem: image
+            }
+
+            Image {
+                id: image
+                anchors.fill: parent
+                cache: false
+                source: "image://data/" + img_index
+                fillMode: Image.PreserveAspectFit
+            }
         }
 
         MyText {
@@ -82,11 +116,14 @@ ResizableRectangle {
             text: root.title
             editable: true
             tips_text: qsTr("点击此处可修改图片标题")
-            anchors.bottom: parent.bottom
+            // anchors.bottom: parent.bottom
+            anchors.top: image_border.bottom
             anchors.horizontalCenter: parent.horizontalCenter
             color: appTheme.fontColor
             visible: !is_hide_name
             horizontalAlignment: Text.AlignHCenter
+            font.pixelSize: g_settings.fontPixelSizeNormal * root.scaleToOrigin
+            font.underline: mouse.containsMouse
             onText_inputed: {
                 root.title = text;
             }
@@ -103,7 +140,7 @@ ResizableRectangle {
             item.targetHeight = image.height;
             item.fragmentShaderFilename = current_directory + "/shaders/" + item.fragmentShaderFilename;
             item.vertexShaderFilename = current_directory + "/shaders/" + item.vertexShaderFilename;
-            item.parent = image_rect;
+            item.parent = image_border;
             item.anchors.fill = image;
             //            item.anchors.topMargin = (image.height - image.paintedHeight)/2;
             //            item.anchors.leftMargin = (iamge.width - image.paintedWidth)/2;
@@ -284,12 +321,12 @@ ResizableRectangle {
         if (img_index < 0)
             return;
 
-//        console.log(image_tick, sys_manager.image_tick);
-//        if (image_tick !== sys_manager.image_tick) {
-//            image_tick = sys_manager.image_tick;
-            image.source = "";
-            image.source = "image://data/" + img_index;
-//        }
+        //        console.log(image_tick, sys_manager.image_tick);
+        //        if (image_tick !== sys_manager.image_tick) {
+        //            image_tick = sys_manager.image_tick;
+        image.source = "";
+        image.source = "image://data/" + img_index;
+        //        }
     }
 
 

@@ -25,8 +25,6 @@ ResizableRectangle {
         return to_angle;
     }
 
-    height_width_ratio: Math.max(0.6, gauge.ratio)
-
     color: "transparent"
     // path属性是每个控件都需要指定的，务必保证它们与你的控件目录名字一致
     property string path:  "circular_gauge"
@@ -53,29 +51,26 @@ ResizableRectangle {
     property int decimal: 1
     property real font_scale: 1
     property real label_inset: 0.25
-    readonly property real scale: (Math.min(gauge.width, gauge.height)/(g_settings.applyHScale(190)))
+    readonly property real scaleToOrigin: (Math.min(gauge.width, gauge.height)/(g_settings.applyHScale(250)))
     readonly property real danger: parseFloat((root.from + (root.to - root.from)*danger_ratio).toFixed(fix_decimal))
     readonly property int fix_decimal: Math.max(6, decimal)
     readonly property real minTickRatioStep: 1.0/(root.tick_count*5);
     //    border.width: g_settings.applyHScale(1)
 
-    border.width: (((theme.hideBorder
-                     &&!hovered
+    border.width: (((!hovered
                      &&!main_mouse.containsMouse))?
                        0:g_settings.applyHScale(1))
 
-    // 这里界定它们的最小宽、高均为100像素
-    minimumWidth: g_settings.applyHScale(200)
-    minimumHeight: minimumWidth * height_width_ratio
-    width: minimumWidth
-    height: minimumWidth
+    width: g_settings.applyHScale(250)
+    height: g_settings.applyHScale(250)
     //    radius: width/2
     Item {
         id: theme
         property bool hideBorder: false
         property color bgColor: "white"
         property bool bgColorFollow: true
-        property real bgOpacity: 1.0
+        property real bgOpacity: 1
+        property bool bgShadow: true
         property var ctx
         function get_ctx() {
             var ctx = {
@@ -84,6 +79,7 @@ ResizableRectangle {
                     "bgColor"            : ""+bgColor        ,
                     "bgColorFollow"      : ""+bgColorFollow  ,
                     "bgOpacity"          : bgOpacity         ,
+                    "bgShadow"          : bgShadow         ,
                 }
             }
 
@@ -104,13 +100,24 @@ ResizableRectangle {
 
     Rectangle {
         id: bg_rect
-        z: -1
-        anchors.fill: parent
+        anchors.centerIn: parent
+        width: Math.min(root.width, root.height) * 0.95
+        height: width
+        border.width: {
+            if (theme.bgShadow && root.changing_geo)
+                return g_settings.applyHScale(1)
+            else
+                return theme.hideBorder?0:g_settings.applyHScale(1)
+        }
+        border.color: danger_ratio_rect.visible?danger_ratio_rect.color:appTheme.lineColor
         color: theme.bgColorFollow?appTheme.bgColor:theme.bgColor
         opacity: theme.bgOpacity
-        radius: root.radius
+        radius: width/2
+        layer.enabled: theme.bgShadow && !root.changing_geo
+        layer.effect: MyDropShadow {
+            color: danger_ratio_rect.visible?danger_ratio_rect.color:appTheme.lineColor
+        }
     }
-
 
     Item {
         id: gauge_actual_border
@@ -120,16 +127,17 @@ ResizableRectangle {
         anchors.centerIn: gauge
 
         MyText {
+            id: ratio_text
 //            rotation: -danger_ratio_item.rotation
             z: 20
             visible: ratio_rect_mouse.containsMouse || ratio_rect_mouse.pressed
             font.pixelSize: g_settings.fontPixelSizeSmall
-                            * root.scale
+                            * root.scaleToOrigin
                             * root.font_scale
             font.family: g_settings.fontFamilyAxis
             anchors.centerIn: parent
             text: "" + root.danger
-            color: value_menu.attr.color
+            color: appTheme.badColor
             Rectangle {
                 z: -1
                 anchors.fill: parent
@@ -144,7 +152,7 @@ ResizableRectangle {
 //            opacity: 0.7
             rotation: root.from_angle + danger_ratio*(root.to_angle - root.from_angle)
             height: parent.height
-            width: g_settings.applyVScale(2) * root.scale
+            width: g_settings.applyVScale(2) * root.scaleToOrigin
             anchors.centerIn: parent
             Rectangle {
                 id: danger_ratio_rect
@@ -162,7 +170,7 @@ ResizableRectangle {
                         return appTheme.lineColor
                 }
                 layer.effect: MyDropShadow{}
-                layer.enabled: true
+                layer.enabled: !root.changing_geo
             }
 
             MyRipple {
@@ -178,18 +186,18 @@ ResizableRectangle {
                 visible: ratio_rect_mouse.containsMouse || ratio_rect_mouse.pressed
                 anchors.top: danger_ratio_rect.bottom
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: g_settings.applyHScale(12) * root.scale
+                width: g_settings.applyHScale(12) * root.scaleToOrigin
                 height: width
                 radius: width/2
                 color: (ratio_rect_mouse.pressed || ratio_rect_mouse.containsMouse)?
                            value_menu.attr.color:appTheme.lineColor
-                scale: ratio_rect_mouse.pressed ? 1.3 : 1
+                scale: ratio_rect_mouse.pressed ? 0.9 : 1
                 Behavior on scale {
                     NumberAnimation {
-                        duration: 250
+                        duration: 100
                     }
                 }
-                layer.enabled: !(ratio_rect_mouse.pressed || ratio_rect_mouse.containsMouse)
+                layer.enabled: !root.changing_geo && !(ratio_rect_mouse.pressed || ratio_rect_mouse.containsMouse)
                 layer.effect: MyDropShadow {}
             }
 
@@ -265,35 +273,11 @@ ResizableRectangle {
         }
 
         anchors {
-            top: parent.top
-//            topMargin: (root.height - height)/2
-            topMargin: {
-//                var effective_height = Math.min(height, width)*ratio;
-//                console.log("effective_height", height, effective_height)
-//                return -(height - effective_height)/2 + (1-ratio)*effective_height/2
-                return -height/2 + Math.min(height, width)/2 + root.height*0.02
-            }
-
+            verticalCenter: parent.verticalCenter
             horizontalCenter: parent.horizontalCenter
         }
-        width: root.width*0.96
-//        width: {
-////            if (root.height_width_ratio === 1) {
-////                return root.height*0.96
-////            } else {
-//                var ratio = Math.max(-Math.cos(Math.PI/180*root.real_from_angle), -Math.cos(Math.PI/180*root.real_to_angle))
-//                console.log(root.real_from_angle,
-//                            -Math.cos(Math.PI/180*root.real_from_angle),
-//                            root.real_to_angle,
-//                            -Math.cos(Math.PI/180*root.real_to_angle))
-//                ratio = (1 + ratio)/2;
-//                console.log("ratio", ratio);
-//                return root.width*0.96*(1/ratio);
-////            }
-//        }
-        height: {
-            return root.height*0.96*(1/ratio);
-        }
+        width: Math.min(root.width, root.height) *0.9
+        height: width
 
         minimumValue : root.from
         maximumValue : root.to
@@ -333,7 +317,7 @@ ResizableRectangle {
 
                 text: "" + styleData.value.toFixed(root.decimal)
                 font.pixelSize: g_settings.fontPixelSizeSmall
-                                * root.scale
+                                * root.scaleToOrigin
                                 * root.font_scale
 
                 font.family: g_settings.fontFamilyAxis
@@ -354,10 +338,10 @@ ResizableRectangle {
             }
 
             tickmark: Rectangle {
-                //                radius: implicitWidth/2
-                implicitWidth: outerRadius * 0.025
+                               radius: implicitWidth/2
                 antialiasing: true
-                implicitHeight: outerRadius * 0.05
+                implicitWidth: outerRadius * 0.025
+                implicitHeight: outerRadius * 0.09
                 color: {
                     if (!root.danger_on)
                         return appTheme.fontColor;
@@ -373,12 +357,17 @@ ResizableRectangle {
                                     appTheme.fontColor
                     }
                 }
+                layer.enabled: !root.changing_geo
+                layer.effect: MyDropShadow {
+                }
+
             }
             minorTickmark: Rectangle {
-                //                radius: implicitWidth/2
+                id: minorTickmarkRect
+                radius: implicitWidth/2
                 antialiasing: true
                 implicitWidth: outerRadius * 0.025
-                implicitHeight: outerRadius * 0.04
+                implicitHeight: outerRadius * 0.05
                 color: {
                     if (!root.danger_on)
                         return appTheme.fontColorTips;
@@ -393,16 +382,25 @@ ResizableRectangle {
                                     appTheme.fontColorTips
                     }
                 }
+                layer.enabled: !root.changing_geo
+                layer.effect: MyDropShadow {
+                }
             }
             needle: Item {
-                implicitWidth: __protectedScope.toPixels(0.08)
-                implicitHeight: 0.9 * outerRadius
+                implicitWidth: outerRadius * 0.025
+                implicitHeight: 1 * outerRadius
 
                 Image {
                     id: img
                     visible: false
-                    anchors.fill: parent
-                    source: "./images/needle.svg"
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                    }
+                    height: parent.height*3/5
+                    // fillMode: Image.PreserveAspectFit
+                    source: "./images/tickmark.svg"
                 }
                 ColorOverlay {
                     antialiasing: false
@@ -415,12 +413,13 @@ ResizableRectangle {
                     source: img
                     color: value_menu.attr.color
                 }
-                layer.enabled: true
+                layer.enabled: !root.changing_geo
                 layer.effect: MyDropShadow {
                 }
             }
 
             foreground: Item {
+                visible: false
                 Rectangle {
                     width: outerRadius * 0.2
                     height: width
@@ -430,12 +429,11 @@ ResizableRectangle {
                     layer.effect: MyDropShadow {
 
                     }
-                    layer.enabled: true
+                    layer.enabled: !root.changing_geo
                 }
             }
         }
     }
-
 
     MyText {
         id: value_text
@@ -449,43 +447,40 @@ ResizableRectangle {
         z: 10
         Rectangle {
             z: -1
+            border.width: g_settings.applyHScale(1)
+            border.color: appTheme.lineColor
+
             anchors.fill: parent
             color: bg_rect.color
-            opacity: 0.5
-            radius: height/2
+            // opacity: 0.5
+            radius: height*1/4
         }
-        anchors {
-            horizontalCenter: gauge_actual_border.horizontalCenter
-            top: gauge_actual_border.top
-            topMargin: {
-                if (gauge.ratio > 0.7)
-                    return gauge_actual_border.height*0.58
-                else
-                    return gauge_actual_border.height*(1-0.58) - height
-            }
-        }
+        anchors.centerIn: gauge_actual_border
 
         text: ch_menu.bind_obj?
                   ch_menu.bind_obj.value.toFixed(value_menu.attr.decimal):
                   "0"
-        visible: value_menu.attr.visible
+        visible: value_menu.attr.visible && !ratio_text.visible
         font.family: g_settings.fontFamilyNumber
-        font.pixelSize: value_menu.attr.font_size
+        font.pixelSize: value_menu.attr.font_size * root.scale
         color: value_menu.attr.color
     }
+
 
     MyText {
         id: name_text
         editable: name_menu.attr.editable
         tips_text: name_menu.attr.tips_text
         anchors {
-            top: parent.bottom
+            top: value_text.bottom
             topMargin: root.height*0.025
             horizontalCenter: parent.horizontalCenter
         }
         text: name_menu.attr.name
         visible: name_menu.attr.visible
-        font.pixelSize: name_menu.attr.font_size
+        font.bold: true
+        font.pixelSize: name_menu.attr.font_size* root.scaleToOrigin
+        font.underline: mouse.containsMouse
         color: name_menu.attr.color
         onText_inputed: name_menu.set_name(text);
     }
@@ -809,14 +804,6 @@ ResizableRectangle {
         ThemeMenu {
             id: theme_menu
 
-            MyMenuItem {
-                text: qsTr("隐藏外框")
-                checked: theme.hideBorder
-                onTriggered: {
-                    theme.hideBorder =
-                            !theme.hideBorder;
-                }
-            }
             MyMenu {
                 title: qsTr("背景颜色")
                 MyMenuItem {
@@ -859,9 +846,26 @@ ResizableRectangle {
                     theme.bgOpacity = tmp.toFixed(2);
                 }
             }
+            MyMenuItem {
+                text: qsTr("背景外框")
+                checked: !theme.hideBorder
+                onTriggered: {
+                    theme.hideBorder =
+                            !theme.hideBorder;
+                }
+            }
+
+            MyMenuItem {
+                text: qsTr("背景阴影")
+                checked: theme.bgShadow
+                onTriggered: {
+                    theme.bgShadow =
+                            !theme.bgShadow;
+                }
+            }
+
         }
     }
-
 
     function fix_danger(target_danger_ratio, stick_to_mark=true) {
         var target_danger = parseFloat((root.from + (root.to - root.from) * target_danger_ratio).toFixed(Math.max(6,root.decimal)));

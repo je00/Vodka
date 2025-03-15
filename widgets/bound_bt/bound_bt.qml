@@ -6,6 +6,7 @@ import MyModules 1.0
 
 ResizableRectangle {
     id: root
+    color: "transparent"
     property Item ref: Loader {
         active: false
         sourceComponent: Component {
@@ -17,17 +18,14 @@ ResizableRectangle {
             }
         }
     }
-
-    full_parent_enabled: true
-    width: g_settings.applyHScale(74)
-    height: g_settings.applyVScale(54)
-    minimumWidth: minimumHeight
-    minimumHeight: bt_mouse.anchors.margins * 3
-    radius: g_settings.applyHScale(5)
     property string path:  "bound_bt"
 
-    border.color: theme.colorBorder_
-    border.width: theme.borderWidth
+    full_parent_enabled: true
+    width: g_settings.applyHScale(80)
+    height: g_settings.applyVScale(45)
+    readonly property real scaleToOrigin: Math.min(width/g_settings.applyHScale(80), height/g_settings.applyVScale(45))
+    border.width: 0
+
 
     Connections {
         target: mouse
@@ -47,11 +45,12 @@ ResizableRectangle {
         property color color2: appTheme.mainColor
         property color colorBorder: appTheme.lineColor
         property real borderWidth: g_settings.applyHScale(1)
+        property bool bgShadow: true
 
         property color color1_: color1Follow?appTheme.bgColor:color1
         property color color2_: color2Follow?appTheme.mainColor:color2
         property color colorBorder_: colorBorderFollow?appTheme.lineColor:colorBorder
-        //        property real opacity: 1
+
         property var ctx
         function get_ctx() {
             var ctx = {
@@ -63,7 +62,7 @@ ResizableRectangle {
                     'color2Follow'       : color2Follow      ,
                     'colorBorderFollow'  : colorBorderFollow ,
                     'borderWidth'        : borderWidth       ,
-                    'opacity'            : opacity           ,
+                    'bgShadow'           : bgShadow          ,
                 }
             }
 
@@ -76,28 +75,35 @@ ResizableRectangle {
             }
         }
 
+        function reset() {
+            color1Follow = true;
+            color2Follow = true;
+            colorBorderFollow = true;
+            borderWidth = g_settings.applyHScale(1)
+            bgShadow = true;
+        }
+
         onCtxChanged: {
             if (ctx) {
                 apply_ctx(ctx);
                 ctx = undefined;
             }
         }
-        // called by sys_manager
-        //        function set_color(parameter, color) {
-        //            root[parameter] = "" + color;
-        //        }
     }
 
     Rectangle {
-        opacity: theme.opacity *
-                 ((!root.enabled||bt_mouse.pressed)?
-                      0.9:1)
+        scale: bt_mouse.pressed?0.95:1
+        border.color: theme.colorBorder_
+        border.width: theme.borderWidth
+        opacity: bt_mouse.pressed?0.9:1
         anchors.fill: parent
-        anchors.margins: theme.borderWidth
+        anchors.margins: border.width
         color: ((bt_mouse.pressed||bt_mouse.containsMouse)?
                     theme.color2_:
                     theme.color1_)
-        radius: parent.radius
+        radius: g_settings.applyHScale(10)
+        layer.enabled: theme.bgShadow && !root.changing_geo
+        layer.effect: MyDropShadow {}
     }
 
     states: [
@@ -136,9 +142,9 @@ ResizableRectangle {
         id: bound_bt_name
         scale: {
             if (bt_mouse.pressed)
-                1.1
+                0.8
             else if (bt_mouse.containsMouse)
-                1.2
+                0.9
             else
                 1
         }
@@ -154,7 +160,7 @@ ResizableRectangle {
                    theme.color2_
         visible: name_menu.attr.visible
         font.bold: true
-        font.pixelSize: name_menu.attr.font_size
+        font.pixelSize: name_menu.attr.font_size * scaleToOrigin
         onText_inputed: name_menu.set_name(text);
     }
 
@@ -213,9 +219,7 @@ ResizableRectangle {
                 text_center: true
                 tips_text: qsTr("恢复默认配色")
                 onTriggered: {
-                    theme.color1Follow = true;
-                    theme.color2Follow = true;
-                    theme.colorBorderFollow = true;
+                    theme.reset();
                 }
             }
             MyMenuItem {
@@ -241,29 +245,15 @@ ResizableRectangle {
                     theme.borderWidth = tmp;
                 }
             }
-
             MyMenuItem {
-                text_center: true
-                text: qsTr("不透明度:")
-                plus_minus_on: true
-                value_text: theme.opacity.toFixed(2)
-                value_editable: true
-                onPlus_triggered: {
-                    theme.opacity = Math.min(1, theme.opacity + 0.1);
-                }
-                onMinus_triggered: {
-                    theme.opacity = Math.max(0, theme.opacity - 0.1);
-                }
-
-                onValue_inputed: {
-                    var tmp = parseFloat(text);
-                    if (isNaN(tmp))
-                        return;
-                    tmp = Math.max(0, tmp);
-                    tmp = Math.min(1, tmp);
-                    theme.opacity = tmp;
+                text: qsTr("背景阴影")
+                checked: theme.bgShadow
+                onTriggered: {
+                    theme.bgShadow =
+                            !theme.bgShadow;
                 }
             }
+
             MyMenuSeparator {
 
             }

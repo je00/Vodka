@@ -105,8 +105,7 @@ ShaderEffect {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: parameters_listview.count *
-                appTheme?appTheme.applyVScale(30):30
+        height: parameters_listview.count * g_settings.applyVScale(30)
 
         ListView {
             id: parameters_listview
@@ -117,7 +116,7 @@ ShaderEffect {
             verticalLayoutDirection: ListView.BottomToTop
             delegate: Rectangle {
                 id: parameter_rect
-                height: appTheme?appTheme.applyVScale(30):30
+                height: g_settings.applyVScale(30)
                 anchors.left: parent.left
                 anchors.right: parent.right
                 color: "transparent"

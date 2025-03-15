@@ -43,7 +43,7 @@ Item {
     implicitWidth: initialSize
     implicitHeight: initialSize
 
-    property real ratio: 0.1
+    property real ratio: 0.15
     property real value: 0
     property bool handleHasFocus: false
     property bool handlePressed: false
@@ -54,7 +54,16 @@ Item {
 
     MyRipple {
         pressed: root.handlePressed
-        active: root.handlePressed || root.handleHasFocus || root.handleHovered
+        // active: root.handlePressed || root.handleHasFocus || root.handleHovered
+        active: true
+        // scale: {
+        //     if (handlePressed)
+        //         return 1.1;
+        //     if (handleHovered || handleHasFocus)
+        //         return 1.05;
+        //     else
+        //         return 1;
+        // }
     }
 
     Rectangle {
@@ -63,13 +72,13 @@ Item {
         height: parent.height
         radius: width / 2
         color: root.control.handleColor
-        scale: root.handlePressed ? 1.3 : 1
-
+        scale: root.handlePressed ? 0.9 : 1
         Behavior on scale {
             NumberAnimation {
-                duration: 250
+                duration: 100
             }
         }
+
     }
 
 }

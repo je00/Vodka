@@ -43,19 +43,21 @@ import MyModules 1.0
 
 Control {
     id: control
-    property real positionX: 0
-    property real positionY: 0
-    property alias xValue: xRange.value
-    property alias yValue: yRange.value
-    property bool pressed: mouseArea.pressed
+    property real positionX: 0.5
+    property real positionY: 0.5
+    property real xValue
+    property real yValue
+    property real mouseXValueOrigin
+    property real mouseYValueOrigin
+    property bool pressed: mouseArea.pressed && isMouseInHandle()
     property real from: -1
     property real to: 1
     property real stepSize: 0.1
     property color color: appTheme.mainColor
     property color handleColor: appTheme.mainColor
     property real customScale: 1
-    property real mouseXValue: mouseXRange.value.toFixed(stepDecimals)
-    property real mouseYValue: mouseYRange.value.toFixed(stepDecimals)
+    property real mouseXValue: mouseXValueOrigin.toFixed(stepDecimals)
+    property real mouseYValue: mouseYValueOrigin.toFixed(stepDecimals)
     property int stepDecimals:{
         var stepSize_str = "" + stepSize;
         (stepSize_str.indexOf(".")<0?
@@ -70,33 +72,6 @@ Control {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    RangeModel {
-        id: xRange
-        minimumValue: control.from
-        maximumValue: control.to
-        stepSize: control.stepSize
-    }
-
-    RangeModel {
-        id: yRange
-        minimumValue: control.from
-        maximumValue: control.to
-        stepSize: control.stepSize
-    }
-
-    RangeModel {
-        id: mouseXRange
-        minimumValue: control.from
-        maximumValue: control.to
-        stepSize: control.stepSize
-    }
-
-    RangeModel {
-        id: mouseYRange
-        minimumValue: control.from
-        maximumValue: control.to
-        stepSize: control.stepSize
-    }
 
     background: Rectangle {
         antialiasing: true
@@ -105,20 +80,20 @@ Control {
 
         x: control.width / 2 - width / 2
         y: control.height / 2 - height / 2
-        width: Math.max(g_settings.applyHScale(64), Math.min(control.width, control.height))
+        width: Math.min(control.width, control.height)
         height: width
         color: "transparent"
         radius: width / 2
 
         opacity: control.enabled?1:0.7
         border.color: control.color
-        border.width: g_settings.applyHScale(2)
+        border.width: Math.max(g_settings.applyHScale(2), width * 0.02)
     }
 
     property Item handle: SliderHandle {
         handleHasFocus: control.visualFocus
         handlePressed: control.pressed
-        handleHovered: control.hovered
+        handleHovered: control.hovered && isMouseInHandle()
         ratio: 0.25
         parent: control
         x: {
@@ -139,10 +114,12 @@ Control {
 
     MyMouseArea {
         id: mouseArea
-        property var mouseXFixed: width * control.positionX
-        property var mouseYFixed: height * control.positionY
+        property real mouseXPressed: -1
+        property real mouseYPressed: -1
+        property real handleXPressed: -1
+        property real handleYPressed: -1
         acceptedButtons: Qt.LeftButton
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: isMouseInHandle()?Qt.PointingHandCursor:Qt.ArrowCursor
         hoverEnabled: true
         parent: control.background.parent
         anchors.centerIn: parent
@@ -150,9 +127,14 @@ Control {
         height: background.height
 
         function updateTargetPosition() {
+            var centerHandleX = handleXPressed + handle.width/2;
+            var centerHandleY = handleYPressed + handle.height/2;
+
+            var mouseXFixed = mouseX - (mouseXPressed - centerHandleX);
+            var mouseYFixed = mouseY - (mouseYPressed - centerHandleY);
             var angle;
-            var mouseXInCoord = mouseX - width/2;
-            var mouseYInCoord = height/2 - mouseY;
+            var mouseXInCoord = mouseXFixed - width/2;
+            var mouseYInCoord = height/2 - mouseYFixed;
 
             var targetX, targetY;
             if (mouseXInCoord === 0) {
@@ -168,47 +150,67 @@ Control {
                     angle = Math.PI + angle;
                 }
             }
-            var cos = Math.cos(angle)*background.width/2;
-            var sin = Math.sin(angle)*background.height/2;
+            var cos = Math.cos(angle)* background.width /2;
+            var sin = Math.sin(angle)* background.height /2;
             if (cos > 0) {
-                targetX = Math.min(mouseX, width/2 + cos);
+                targetX = Math.min(mouseXFixed, width/2 + cos);
             } else {
-                targetX = Math.max(mouseX, width/2 + cos);
+                targetX = Math.max(mouseXFixed, width/2 + cos);
             }
 
             if (sin > 0) {
-                targetY = Math.max(mouseY, height/2 - sin);
+                targetY = Math.max(mouseYFixed, height/2 - sin);
             } else {
-                targetY = Math.min(mouseY, height/2 - sin);
+                targetY = Math.min(mouseYFixed, height/2 - sin);
             }
 
             var point = valueFromPoint(targetX, targetY);
 
             if (mouseArea.pressed) {
-                var changed = (xRange.value !== point.x || yRange.value !== point.y);
-                xRange.value = point.x;
-                yRange.value = point.y;
-                control.positionX = targetX / width;
-                control.positionY = targetY / height;
+                var changed = (xValue !== point.x || yValue !== point.y);
+                xValue = point.x;
+                yValue = point.y;
 
-                if (changed)
-                    control.valueChanged();
+                var range = control.to - control.from;
+
+                // control.positionX = targetX / width;
+                // control.positionY = targetY / height;
+                control.positionX = (xValue - control.from) / range;
+                control.positionY = (control.to - yValue) / range;
+                // control.positionY = targetY / height;
+
+                control.valueChanged();
             }
-            mouseXRange.value = point.x;
-            mouseYRange.value = point.y;
+            mouseXValueOrigin = point.x;
+            mouseYValueOrigin = point.y;
         }
 
         onPositionChanged: {
+            if (mouseXPressed < 0 || mouseYPressed < 0)
+                return;
+            if (mouseXPressed === mouseX && mouseYPressed === mouseY)
+                return;
             updateTargetPosition();
         }
         onPressed: {
+            if (!isMouseInHandle())
+                return;
+            mouseXPressed = mouseX;
+            mouseYPressed = mouseY;
+            handleXPressed = handle.x;
+            handleYPressed = handle.y;
             updateTargetPosition();
         }
 
         onReleased: {
+            mouseXPressed = -1;
+            mouseYPressed = -1;
+            handleXPressed = -1;
+            handleYPressed = -1;
             if (boundEnabled) {
                 resetCenter();
             }
+
         }
     }
 
@@ -218,13 +220,13 @@ Control {
 
     function resetCenter() {
         var xTarget = root.from + (root.to - root.from)/2;
-        var yTarget = xRange.value;
-        var changed = (xRange.value !== xTarget || yRange.value !== yTarget);
+        var yTarget = xValue;
+        var changed = (xValue !== xTarget || yValue !== yTarget);
 
         control.positionX = 0.5;
         control.positionY = 0.5;
-        xRange.value = root.from + (root.to - root.from)/2
-        yRange.value = xRange.value;
+        xValue = root.from + (root.to - root.from)/2
+        yValue = xValue;
 
         if (changed)
             control.valueChanged();
@@ -232,27 +234,40 @@ Control {
 
     function bound(val) { return Math.max(root.from, Math.min(root.to, val)); }
 
+    function adjustToMultiple(num, multiple, method = 'round') {
+        const operations = {
+            round: Math.round,
+            ceil: Math.ceil,
+            floor: Math.floor
+        };
+        const operation = operations[method] || Math.round;
+        return operation(num / multiple) * multiple;
+    }
+
     function valueFromPoint(x, y)
     {
-        //        var yy = height / 2.0 - y;
-        //        var xx = x - width / 2.0;
-        //        var angle = (xx || yy) ? Math.atan2(yy, xx) : 0;
-
-        //        if (angle < Math.PI/ -2)
-        //            angle = angle + Math.PI * 2;
-
-        //        var range = control.to - control.from;
-        //        var value;
-        //        value = (control.from + range * (Math.PI * 4 / 3 - angle) / (Math.PI * 10 / 6));
-
         var yy = background.height - y;
         var xx = x;
 
         var range = control.to - control.from;
         var xValue = (control.from + range * xx / background.width);
         var yValue = (control.from + range * yy / background.height);
-
+        xValue = adjustToMultiple(xValue, stepSize);
+        yValue = adjustToMultiple(yValue, stepSize);
         return Qt.point(bound(xValue), bound(yValue));
     }
 
+    function isMouseInHandle() {
+        var centerHandleX = handle.x + handle.width/2;
+        var centerHandleY = handle.y + handle.height/2;
+        if (mouseArea.mouseX < centerHandleX - handle.width/2)
+            return false;
+        if (mouseArea.mouseY < centerHandleY - handle.height/2)
+            return false;
+        if (mouseArea.mouseX > centerHandleX + handle.width/2)
+            return false;
+        if (mouseArea.mouseY > centerHandleY + handle.height/2)
+            return false;
+        return true;
+    }
 }

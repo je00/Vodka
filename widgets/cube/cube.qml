@@ -13,7 +13,6 @@ import "./"
 ResizableRectangle {
     id: root
     property string path: "cube"
-    height_width_ratio: 1
     property Item ref: Loader {
         active: false
         sourceComponent: Component {
@@ -54,8 +53,10 @@ ResizableRectangle {
                        0:g_settings.applyHScale(1))
     color: "transparent"
 
-    width: g_settings.applyHScale(226)
-    height: g_settings.applyHScale(226)
+    width: g_settings.applyHScale(250)
+    height: g_settings.applyVScale(250)
+    readonly property real scaleToOrigin: Math.min(width/g_settings.applyHScale(250), height/g_settings.applyVScale(250))
+
     property bool not_support_change_window_: true
     property int default_width: width
     property int default_height: height
@@ -547,9 +548,12 @@ ResizableRectangle {
         enabled: false
         multisample: true
         anchors {
-            fill: parent
-            margins: g_settings.applyHScale(12)
+            verticalCenter: parent.verticalCenter
+            horizontalCenter: parent.horizontalCenter
+            // margins: g_settings.applyHScale(12)
         }
+        width: Math.min(root.height, root.width)-g_settings.applyHScale(12)
+        height: width
         Entity {
             id: root_entity
 //            parent: null
@@ -575,7 +579,8 @@ ResizableRectangle {
                 id: camera
                 projectionType: CameraLens.PerspectiveProjection
                 fieldOfView: 50
-                aspectRatio: root.width/root.height
+                // aspectRatio: root.width/root.height
+                aspectRatio: 1
                 nearPlane : 1
                 farPlane : 2000.0
                 position: Qt.vector3d( 0.0, 0.0, 360 )
@@ -866,7 +871,7 @@ ResizableRectangle {
     ListView {
         id: angle_offset_rect
         visible: pos_offset_menu.checked
-        width: g_settings.applyHScale(180)
+        width: g_settings.applyHScale(180) * Math.max(1, root.scaleToOrigin)
         anchors {
             bottom: position_offset_rect.top
             horizontalCenter: parent.horizontalCenter
@@ -891,10 +896,15 @@ ResizableRectangle {
         onValueYChanged: itemAtIndex(1).value = valueY;
         onValueZChanged: itemAtIndex(2).value = valueZ;
 
-        onCountChanged: height = itemAtIndex(0).height;
+        onCountChanged: {
+            height = Qt.binding(function(){
+                return itemAtIndex(0).height;
+            })
+        }
 
         delegate: MySpinBox {
             id: angle_input
+            font.pixelSize: g_settings.fontPixelSizeNormal * Math.max(1, root.scaleToOrigin)
             required property var model
             auto_size: false
             width: angle_offset_rect.width/3
@@ -938,7 +948,7 @@ ResizableRectangle {
     ListView {
         id: position_offset_rect
         visible: pos_offset_menu.checked
-        width: g_settings.applyHScale(180)
+        width: g_settings.applyHScale(180) * Math.max(1, root.scaleToOrigin)
         anchors {
             bottom: parent.bottom
             bottomMargin: g_settings.applyVScale(2)
@@ -946,8 +956,11 @@ ResizableRectangle {
         }
         orientation: ListView.Horizontal
         contentWidth: position_offset_rect.width/3
-        onCountChanged: height = itemAtIndex(0).height;
-
+        onCountChanged: {
+            height = Qt.binding(function(){
+                return itemAtIndex(0).height;
+            })
+        }
         property real valueX: 0
         property real valueY: 0
         property real valueZ: 0
@@ -970,6 +983,7 @@ ResizableRectangle {
         delegate: MySpinBox {
             id: position_input
             required property var model
+            font.pixelSize: g_settings.fontPixelSizeNormal * Math.max(1, root.scaleToOrigin)
             auto_size: false
             width: position_offset_rect.width/3
             anchors.verticalCenter: parent.verticalCenter
@@ -1006,7 +1020,6 @@ ResizableRectangle {
                 }
             }
         }
-
     }
 
     DropArea {

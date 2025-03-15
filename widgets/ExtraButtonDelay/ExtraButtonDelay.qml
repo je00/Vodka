@@ -8,7 +8,6 @@ import "../Library/Extras"
 
 ResizableRectangle {
     id: root
-    height_width_ratio: 1
     color: "transparent"
     property string path:  "ExtraButtonDelay"
     property Item ref: Loader {
@@ -27,13 +26,11 @@ ResizableRectangle {
     property real threshold: 0
     property int delay: 3000
     property bool bound: false  // 回弹
+    readonly property real scaleToOrigin: (Math.min(width, height)/(g_settings.applyHScale(100)))
 
     full_parent_enabled: true
     width: g_settings.applyHScale(100)
-    height: g_settings.applyVScale(100)
-    minimumWidth: g_settings.applyHScale(80)
-    minimumHeight: g_settings.applyHScale(80)
-    radius: g_settings.applyHScale(5)
+    height: width
 
     border.width: ((hovered)?
                        g_settings.applyHScale(1):0)
@@ -162,6 +159,13 @@ ResizableRectangle {
         //        }
     }
 
+    Rectangle {
+        anchors.fill: button
+        radius: width/2
+        layer.effect: MyDropShadow{}
+        layer.enabled: !root.changing_geo
+    }
+
     DelayButton {
         id: button
         delay: root.delay
@@ -175,9 +179,10 @@ ResizableRectangle {
         }
         property bool waiting: false
 
+        height: width
         checked: false
-        anchors.fill: parent
-        anchors.margins: g_settings.applyHScale(10)
+        width: Math.min(parent.width, parent.height) - g_settings.applyHScale(10)
+        anchors.centerIn: parent
         style: DelayButtonStyle {
             id: button_style
             resizing: root.mouse.pressed
@@ -281,6 +286,7 @@ ResizableRectangle {
             }
         }
 
+
         onThreshold_checkedChanged: {
             if (button.pressed)
                 return;
@@ -358,7 +364,7 @@ ResizableRectangle {
         color: theme.colorText_
         visible: name_menu.attr.visible
         font.bold: true
-        font.pixelSize: name_menu.attr.font_size
+        font.pixelSize: name_menu.attr.font_size * root.scaleToOrigin
         onText_inputed: name_menu.set_name(text);
     }
 

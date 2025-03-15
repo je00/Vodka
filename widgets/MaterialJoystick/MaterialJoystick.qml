@@ -7,7 +7,6 @@ import "../Library/Material"
 
 ResizableRectangle {
     id: root
-    height_width_ratio: 1
     color: "transparent"
     property Item ref: Loader {
         active: false
@@ -23,19 +22,19 @@ ResizableRectangle {
     }
 
     property string path: "MaterialJoystick"
-    property real from: -1000
-    property real to: 1000
+    property real from: -5
+    property real to: 5
     property real step_size: 1
     property alias boundEnabled: slider_inside.boundEnabled
 
     property bool loading: false
+    property real scaleToOrigin: Math.min(root.width/g_settings.applyVScale(120), root.height/g_settings.applyVScale(120))
+    property bool hideValue: false
     border.width: ((hovered)?
                        g_settings.applyHScale(1):0)
 
     width: g_settings.applyHScale(120)
     height: g_settings.applyVScale(120)
-    minimumWidth: Math.max(name_menu.attr.visible?name_text.width:0, g_settings.applyHScale(100))
-    minimumHeight: minimumWidth
 
     Connections {
         target: mouse
@@ -99,88 +98,111 @@ ResizableRectangle {
             }
         }
     }
-
-    Joystick {
-        id: slider_inside
-        readonly property int stepSizeString: ""+stepSize
-//        snapMode: Dial.SnapAlways
-        color: theme.colorBorder_
-        handleColor: theme.colorBt_
-        width: Math.min(parent.width, parent.height)
+    Item {
         anchors {
-            top: parent.top
-            horizontalCenter: parent.horizontalCenter
-            bottom: name_menu.attr.visible?name_text.top:parent.bottom
-
-            //            margins: g_settings.applyHScale(10)
-            topMargin: g_settings.applyHScale(10)
-            leftMargin: g_settings.applyHScale(10)
-            rightMargin: g_settings.applyHScale(10)
-            bottomMargin: name_menu.attr.visible?0:g_settings.applyHScale(10)
+            fill: parent
+            margins: g_settings.applyHScale(5)
         }
 
-        from: root.from
-        to: root.to
-        stepSize: root.step_size
-        function send(index=0) {
-            var send_value;
-            var xvalue_string = slider_inside.xValue.toFixed(stepDecimals)
-            var yvalue_string = slider_inside.yValue.toFixed(stepDecimals)
-            //            root_spinbox.value = value_string;
-            for (var i = 0; i < argument_model.count; i++) {
-                argument_model.get(i).hex_values.get(0).value  = sys_manager.float_to_hex(slider_inside.xValue);
-                argument_model.get(i).hex_values.get(1).value  = sys_manager.float_to_hex(slider_inside.yValue);
-                argument_model.get(i).float_values.get(0).value = parseFloat(xvalue_string);
-                argument_model.get(i).float_values.get(1).value = parseFloat(yvalue_string);
+        Joystick {
+            id: slider_inside
+            readonly property int stepSizeString: ""+stepSize
+            //        snapMode: Dial.SnapAlways
+            color: theme.colorBorder_
+            handleColor: theme.colorBt_
+            anchors.horizontalCenter: parent.horizontalCenter
+
+            y: {
+                var result = (parent.height - height)/2;
+                if (value_text.visible)
+                    result += value_text.height/2;
+                if (name_text.visible)
+                    result -= name_text.height/2;
+                return result;
             }
-            argument_menu.update_value();
-            var argument = argument_model.get(index);
-            if (!loading && sys_manager.connected) {
-                sys_manager.send_command(name_menu.attr.name,
-                                         cmd_menu.bind_obj,
-                                         argument,
-                                         argument_menu.hex_on
-                                         );
+
+            width: height
+            height: {
+                var result =  parent.height
+                if (value_text.visible)
+                    result -= value_text.height;
+                if (name_text.visible)
+                    result -= name_text.height;
+                result = Math.min(parent.width, result);
+                return result;
+            }
+
+            from: root.from
+            to: root.to
+            stepSize: root.step_size
+            function send(index=0) {
+                var send_value;
+                var xvalue_string = slider_inside.xValue.toFixed(stepDecimals)
+                var yvalue_string = slider_inside.yValue.toFixed(stepDecimals)
+                //            root_spinbox.value = value_string;
+                for (var i = 0; i < argument_model.count; i++) {
+                    argument_model.get(i).hex_values.get(0).value  = sys_manager.float_to_hex(slider_inside.xValue);
+                    argument_model.get(i).hex_values.get(1).value  = sys_manager.float_to_hex(slider_inside.yValue);
+                    argument_model.get(i).float_values.get(0).value = parseFloat(xvalue_string);
+                    argument_model.get(i).float_values.get(1).value = parseFloat(yvalue_string);
+                }
+                argument_menu.update_value();
+                var argument = argument_model.get(index);
+                if (!loading && sys_manager.connected) {
+                    sys_manager.send_command(name_menu.attr.name,
+                                             cmd_menu.bind_obj,
+                                             argument,
+                                             argument_menu.hex_on
+                                             );
+                }
+            }
+
+            onValueChanged: {
+                send(0);
+            }
+
+            onPressedChanged: {
+                if (!pressed) {
+                    send(1);
+                }
+            }
+        }
+        MyText {
+            id: value_text
+            visible: !hideValue
+            color: theme.colorBorder
+            // visible: value_menu.attr.visible
+            //                && (slider_inside.pressed || slider_inside.hovered)
+            //            visible: false
+            text: slider_inside.xValue + "," + slider_inside.yValue
+            enabled: !sys_manager.lock
+            font.family: g_settings.fontFamilyNumber
+            font.pixelSize: g_settings.fontPixelSizeNormal * scaleToOrigin
+            anchors {
+                bottom: slider_inside.top
+                horizontalCenter: parent.horizontalCenter
             }
         }
 
-        onValueChanged: {
-            send(0);
-        }
-
-        onPressedChanged: {
-            if (!pressed) {
-                send(1);
+        MyText {
+            id: name_text
+            visible: name_menu.attr.visible
+            z: 10
+            anchors {
+                top: slider_inside.bottom
+                horizontalCenter: parent.horizontalCenter
             }
-        }
-    }
 
-    MyText {
-        id: name_text
-        visible: name_menu.attr.visible
-        z: 10
-        anchors {
-            bottom: parent.bottom
-            horizontalCenter: parent.horizontalCenter
-        }
-        width: slider_inside.width
-        editable: true
-        enter_edit_mode_by_click: false
-        elide: Text.ElideMiddle
-        text: name_menu.attr.name
-        color: name_menu.attr.color
-        font.bold: true
-        font.pixelSize: name_menu.attr.font_size
-        onText_inputed: name_menu.set_name(text);
-    }
-
-    Rectangle {
-        color: "transparent"
-        anchors {
-            top: slider_inside.bottom
-            left: slider_inside.left
-            right: slider_inside.right
-            bottom: parent.bottom
+            editable: true
+            enter_edit_mode_by_click: true
+            elide: Text.ElideMiddle
+            text: name_menu.attr.name
+            enabled: !sys_manager.lock
+            color: name_menu.attr.color
+            font.bold: true
+            font.underline: mouse.containsMouse
+            font.pixelSize: name_menu.attr.font_size * scaleToOrigin
+            onText_inputed: name_menu.set_name(text);
         }
     }
 
@@ -209,6 +231,14 @@ ResizableRectangle {
 
             MyMenuSeparator { }
 
+            MyMenuItem {
+                text_center: true
+                text: qsTr("隐藏数值")
+                checked: root.hideValue
+                onTriggered: {
+                    root.hideValue = !root.hideValue;
+                }
+            }
             MyMenuItem {
                 text_center: true
                 text: qsTr("自动回弹")
@@ -367,6 +397,7 @@ ResizableRectangle {
             id: name_menu
             cmd_menu: cmd_menu
             ch_menu: null
+            attr.visible: false
         }
 
         ThemeMenu {
@@ -447,8 +478,9 @@ ResizableRectangle {
     }
 
     MyToolTip {
-        text: qsTr("鼠标位置数值") + ": " + slider_inside.mouseXValue + ", " + slider_inside.mouseYValue
-        visible: slider_inside.hovered || slider_inside.pressed
+        delay: 0
+        text: slider_inside.mouseXValue + ", " + slider_inside.mouseYValue
+        visible: !value_text.visible && slider_inside.pressed
     }
 
     function get_widget_ctx() {
@@ -462,6 +494,7 @@ ResizableRectangle {
                     'to'            : to       ,
                     'step_size'     : step_size,
                     'boundEnabled'  : boundEnabled,
+                    'hideValue'    : hideValue
                 },
                 'argument_menu': {
                     'ctx': argument_menu.get_ctx()

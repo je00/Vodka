@@ -47,7 +47,7 @@ Slider {
 
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
-            width: handle.x + handle.width/2
+            width: handle.x + handle.width*1/4
             height: parent.height*1.5 + border.width
             color: color2
             radius: height/2
@@ -73,11 +73,11 @@ Slider {
             anchors.fill: parent
             color: (slider_mouse.pressed||slider_mouse.containsMouse)?color2:color1
             radius: width/2
-            scale: slider_mouse.pressed ? 1.3 : 1
+            scale: slider_mouse.pressed ? 0.9 : 1
 
             Behavior on scale {
                 NumberAnimation {
-                    duration: 250
+                    duration: 100
                 }
             }
             layer.effect: MyDropShadow {

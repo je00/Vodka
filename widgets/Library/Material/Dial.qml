@@ -46,7 +46,9 @@ T.Dial {
     property color color: appTheme.mainColor
     property color handleColor: appTheme.mainColor
     property real customScale: 1
-    property real mouseValue: mouseRange.value.toFixed(stepDecimals)
+    property real mouseValueOrigin
+    property real mouseValue: mouseValueOrigin.toFixed(stepDecimals)
+
     property int stepDecimals:{
         var stepSize_str = "" + stepSize;
         (stepSize_str.indexOf(".")<0?
@@ -59,14 +61,6 @@ T.Dial {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    RangeModel {
-        id: mouseRange
-        minimumValue: control.from
-        maximumValue: control.to
-        stepSize: control.stepSize
-        value: control.value
-    }
-
     background: Rectangle {
         antialiasing: true
         implicitWidth: g_settings.applyHScale(100)
@@ -74,14 +68,14 @@ T.Dial {
 
         x: control.width / 2 - width / 2
         y: control.height / 2 - height / 2
-        width: Math.max(g_settings.applyHScale(64), Math.min(control.width, control.height))
+        width: Math.min(control.width, control.height)
         height: width
         color: "transparent"
         radius: width / 2
 
         opacity: control.enabled?1:0.7
         border.color: control.color
-        border.width: g_settings.applyHScale(2)
+        border.width: Math.max(g_settings.applyHScale(2), width * 0.02)
     }
 
     handle: SliderHandle {
@@ -103,18 +97,23 @@ T.Dial {
         value: control.value
         handleHasFocus: control.visualFocus
         handlePressed: control.pressed
-        handleHovered: control.hovered
+        handleHovered: control.hovered && isMouseInHandle()
     }
 
     MyMouseArea {
         id: mouseArea
+        property real mouseXPressed: -1
+        property real mouseYPressed: -1
+        property real handleXPressed: -1
+        property real handleYPressed: -1
+
         cursorShape: Qt.PointingHandCursor
         hoverEnabled: true
         parent: control.background.parent
         anchors.fill: parent
 
         onPositionChanged: {
-            mouseRange.value = valueFromPoint(mouseX, mouseY);
+            mouseValueOrigin = valueFromPoint(mouseX, mouseY);
         }
         onPressed: {
             mouse.accepted = false;
@@ -127,7 +126,8 @@ T.Dial {
         var value;
         value = control.from + range * position;
 
-        mouseRange.value = bound(value)
+        // mouseRange.value = bound(value)
+        mouseValueOrigin = bound(value)
     }
 
     function bound(val) { return Math.max(root.from, Math.min(root.to, val)); }
@@ -146,6 +146,20 @@ T.Dial {
         value = (control.from + range * (Math.PI * 4 / 3 - angle) / (Math.PI * 10 / 6));
 
         return bound(value)
+    }
+
+    function isMouseInHandle() {
+        var centerHandleX = handle.x + handle.width/2;
+        var centerHandleY = handle.y + handle.height/2;
+        if (mouseArea.mouseX < centerHandleX - handle.width/2)
+            return false;
+        if (mouseArea.mouseY < centerHandleY - handle.height/2)
+            return false;
+        if (mouseArea.mouseX > centerHandleX + handle.width/2)
+            return false;
+        if (mouseArea.mouseY > centerHandleY + handle.height/2)
+            return false;
+        return true;
     }
 
 }

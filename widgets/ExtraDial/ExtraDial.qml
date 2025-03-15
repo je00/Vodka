@@ -7,7 +7,6 @@ import "../Library/Extras"
 
 ResizableRectangle {
     id: root
-    height_width_ratio: 1
     color: "transparent"
     property Item ref: Loader {
         active: false
@@ -29,12 +28,12 @@ ResizableRectangle {
     property real to: 1000
     property real step_size: 1
     property bool loading: false
+    readonly property real scaleToOrigin: Math.min(width/g_settings.applyHScale(120), height/g_settings.applyHScale(150))
+
     border.width: ((hovered)?
                        g_settings.applyHScale(1):0)
     width: g_settings.applyHScale(120)
-    height: g_settings.applyVScale(120)
-    minimumWidth: Math.max(value_menu.attr.visible?value_text.width:0, g_settings.applyHScale(100))
-    minimumHeight: minimumWidth
+    height: g_settings.applyHScale(160)
 
     Connections {
         target: mouse
@@ -137,231 +136,246 @@ ResizableRectangle {
         }
     }
 
-    Dial {
-        id: slider_inside
-        //        color2: value_menu.attr.color
-        property real target_value: 0
-        //        height: root.height
-//        anchors.fill: parent
-//        anchors.margins: g_settings.applyHScale(10)
-        anchors {
-            top: parent.top
-            left: parent.left
-            right: parent.right
-            bottom: value_menu.attr.visible?value_text.top:parent.bottom
+    Item {
+        id: actual_rect
+        anchors.centerIn: parent
+        width: Math.min(root.width, root.height)
+        height: width
 
-//            margins: g_settings.applyHScale(10)
-            topMargin: g_settings.applyHScale(10)
-            leftMargin: g_settings.applyHScale(10)
-            rightMargin: g_settings.applyHScale(10)
-            bottomMargin: value_menu.attr.visible?0:g_settings.applyHScale(10)
-        }
+        // Rectangle {
+        //     anchors.fill: slider_inside
+        //     radius: width/2
+        //     layer.effect: MyDropShadow{}
+        //     layer.enabled: !root.changing_geo
+        // }
 
-        minimumValue: root.from
-        maximumValue: root.to
-        stepSize: root.step_size
-        value: target_value
-        states: [
-            State {
-                when: slider_inside.pressed||slider_inside.hovered
-                PropertyChanges {
-                    explicit: true
-                    target: slider_inside
-                    value: target_value
+        Dial {
+            id: slider_inside
+            //        color2: value_menu.attr.color
+            property real target_value: 0
+            //        height: root.height
+    //        anchors.fill: parent
+    //        anchors.margins: g_settings.applyHScale(10)
+            anchors {
+                // top: parent.top
+                left: parent.left
+                right: parent.right
+                top: value_menu.attr.visible?value_text.bottom:parent.top
+                bottom: parent.bottom
+    //            margins: g_settings.applyHScale(10)
+                // topMargin: g_settings.applyHScale(10)
+                leftMargin: g_settings.applyHScale(10)
+                rightMargin: g_settings.applyHScale(10)
+                topMargin: value_menu.attr.visible?0:g_settings.applyHScale(10)
+            }
+
+            minimumValue: root.from
+            maximumValue: root.to
+            stepSize: root.step_size
+            value: target_value
+            states: [
+                State {
+                    when: slider_inside.pressed||slider_inside.hovered
+                    PropertyChanges {
+                        explicit: true
+                        target: slider_inside
+                        value: target_value
+                    }
+                }
+            ]
+            function send(index=0, use_force_value=false, force_value=0) {
+                var send_value;
+                if (use_force_value) {
+                    send_value = force_value;
+                    target_value = send_value;
+                } else
+                    send_value = slider_inside.value;
+                var value_string = send_value.toFixed(value_menu.attr.decimal)
+                //            root_spinbox.value = value_string;
+                for (var i = 0; i < argument_model.count; i++) {
+                    argument_model.get(i).hex_value = sys_manager.float_to_hex(send_value);
+                    argument_model.get(i).float_value = parseFloat(value_string);
+                }
+
+                var argument = argument_model.get(index);
+                if (!loading && sys_manager.connected) {
+                    sys_manager.send_command(name_menu.attr.name,
+                                             cmd_menu.bind_obj,
+                                             argument,
+                                             argument_menu.hex_on
+                                             );
                 }
             }
-        ]
-        function send(index=0, use_force_value=false, force_value=0) {
-            var send_value;
-            if (use_force_value) {
-                send_value = force_value;
-                target_value = send_value;
-            } else
-                send_value = slider_inside.value;
-            var value_string = send_value.toFixed(value_menu.attr.decimal)
-            //            root_spinbox.value = value_string;
-            for (var i = 0; i < argument_model.count; i++) {
-                argument_model.get(i).hex_value = sys_manager.float_to_hex(send_value);
-                argument_model.get(i).float_value = parseFloat(value_string);
-            }
 
-            var argument = argument_model.get(index);
-            if (!loading && sys_manager.connected) {
-                sys_manager.send_command(name_menu.attr.name,
-                                         cmd_menu.bind_obj,
-                                         argument,
-                                         argument_menu.hex_on
-                                         );
-            }
-        }
-
-        onValueChanged: {
-            if (!ch_menu.bind_obj) {
-                target_value = value;
-                send(0);
-            } else {
-                if (pressed || hovered) {
+            onValueChanged: {
+                if (!ch_menu.bind_obj) {
+                    target_value = value;
                     send(0);
-                }
-            }
-        }
-        onPressedChanged: {
-            if (!pressed) {
-                send(1);
-            }
-        }
-
-        style: DialStyle {
-            id: dial_style
-            tickmarkStepSize: (root.to - root.from)
-            Connections {
-                target: theme
-                function updateStyle() {
-                    dial_style.updateStyle();
-                }
-
-                function onColorBt_Changed() {
-                    updateStyle();
-                }
-
-                function onColorBorder_Changed() {
-                    updateStyle();
-                }
-            }
-
-            Component.onCompleted: {
-                __backgroundHelper.buttonColorUpTop = Qt.binding(function(){
-                    var target_color;
-                    if (sys_manager.lightness(theme.colorBt_) === 0)
-                        target_color = Qt.rgba(0.05, 0.05, 0.05, 1);
-                    else
-                        target_color = theme.colorBt_;
-                    if (sys_manager.lightness(target_color) > 0.5) {
-                        return target_color;
-                    } else {
-                        return Qt.lighter(target_color, 2.5);
+                } else {
+                    if (pressed || hovered) {
+                        send(0);
                     }
-                })
-                __backgroundHelper.buttonColorUpBottom = Qt.binding(function(){
-                    var target_color;
-                    if (sys_manager.lightness(theme.colorBt_) === 0)
-                        target_color = Qt.rgba(0.05, 0.05, 0.05, 1);
-                    else
-                        target_color = theme.colorBt_;
+                }
+            }
+            onPressedChanged: {
+                if (!pressed) {
+                    send(1);
+                }
+            }
 
-                    if (sys_manager.lightness(target_color) > 0.5) {
-                        return Qt.darker(target_color, 1.5);
-                    } else {
-                        return target_color;
+            style: DialStyle {
+                id: dial_style
+                tickmarkStepSize: (root.to - root.from)
+                Connections {
+                    target: theme
+                    function updateStyle() {
+                        dial_style.updateStyle();
                     }
-                })
-                __backgroundHelper.buttonColorDownTop = Qt.binding(function(){
-                    return Qt.darker(__backgroundHelper.buttonColorUpBottom, 1.05);
-                })
-                __backgroundHelper.buttonColorDownBottom = Qt.binding(function(){
-                    return Qt.darker(__backgroundHelper.buttonColorUpTop, 1.05);
-                })
 
-                __backgroundHelper.outerArcColorTop = Qt.binding(function(){
-                    return theme.colorBorder_
-                })
-                __backgroundHelper.outerArcColorBottom = Qt.binding(function(){
-                    return Qt.rgba(
-                                theme.colorBorder_.r,
-                                theme.colorBorder_.g,
-                                theme.colorBorder_.b,
-                                0.29)
-                })
-                __backgroundHelper.innerArcColorTop = Qt.binding(function(){
-                    return Qt.darker(theme.colorBorder_, 1.5);
-                })
-                __backgroundHelper.innerArcColorBottom = Qt.binding(function(){
-                    var target_color = Qt.lighter(theme.colorBorder_, 1.5);
-                    return Qt.rgba(
-                                target_color.r,
-                                target_color.g,
-                                target_color.b,
-                                0.5);
-                })
-                __handleHelper.handleColorTop = Qt.binding(function(){
-                    return __backgroundHelper.buttonColorUpBottom;
-                })
-                __handleHelper.handleColorBottom = Qt.binding(function(){
-                    return __backgroundHelper.buttonColorUpTop;
-                })
-                __handleHelper.handleRingColorTop = Qt.binding(function(){
-                    return __backgroundHelper.innerArcColorTop;
-                })
-                __handleHelper.handleRingColorBottom = Qt.binding(function(){
-                    return __backgroundHelper.innerArcColorBottom;
-                })
+                    function onColorBt_Changed() {
+                        updateStyle();
+                    }
+
+                    function onColorBorder_Changed() {
+                        updateStyle();
+                    }
+                }
+
+                Component.onCompleted: {
+                    __backgroundHelper.buttonColorUpTop = Qt.binding(function(){
+                        var target_color;
+                        if (sys_manager.lightness(theme.colorBt_) === 0)
+                            target_color = Qt.rgba(0.05, 0.05, 0.05, 1);
+                        else
+                            target_color = theme.colorBt_;
+                        if (sys_manager.lightness(target_color) > 0.5) {
+                            return target_color;
+                        } else {
+                            return Qt.lighter(target_color, 2.5);
+                        }
+                    })
+                    __backgroundHelper.buttonColorUpBottom = Qt.binding(function(){
+                        var target_color;
+                        if (sys_manager.lightness(theme.colorBt_) === 0)
+                            target_color = Qt.rgba(0.05, 0.05, 0.05, 1);
+                        else
+                            target_color = theme.colorBt_;
+
+                        if (sys_manager.lightness(target_color) > 0.5) {
+                            return Qt.darker(target_color, 1.5);
+                        } else {
+                            return target_color;
+                        }
+                    })
+                    __backgroundHelper.buttonColorDownTop = Qt.binding(function(){
+                        return Qt.darker(__backgroundHelper.buttonColorUpBottom, 1.05);
+                    })
+                    __backgroundHelper.buttonColorDownBottom = Qt.binding(function(){
+                        return Qt.darker(__backgroundHelper.buttonColorUpTop, 1.05);
+                    })
+
+                    __backgroundHelper.outerArcColorTop = Qt.binding(function(){
+                        return theme.colorBorder_
+                    })
+                    __backgroundHelper.outerArcColorBottom = Qt.binding(function(){
+                        return Qt.rgba(
+                                    theme.colorBorder_.r,
+                                    theme.colorBorder_.g,
+                                    theme.colorBorder_.b,
+                                    0.29)
+                    })
+                    __backgroundHelper.innerArcColorTop = Qt.binding(function(){
+                        return Qt.darker(theme.colorBorder_, 1.5);
+                    })
+                    __backgroundHelper.innerArcColorBottom = Qt.binding(function(){
+                        var target_color = Qt.lighter(theme.colorBorder_, 1.5);
+                        return Qt.rgba(
+                                    target_color.r,
+                                    target_color.g,
+                                    target_color.b,
+                                    0.5);
+                    })
+                    __handleHelper.handleColorTop = Qt.binding(function(){
+                        return __backgroundHelper.buttonColorUpBottom;
+                    })
+                    __handleHelper.handleColorBottom = Qt.binding(function(){
+                        return __backgroundHelper.buttonColorUpTop;
+                    })
+                    __handleHelper.handleRingColorTop = Qt.binding(function(){
+                        return __backgroundHelper.innerArcColorTop;
+                    })
+                    __handleHelper.handleRingColorBottom = Qt.binding(function(){
+                        return __backgroundHelper.innerArcColorBottom;
+                    })
+                }
+            }
+
+        }
+
+        MyText {
+            id: value_text
+            style: Text.Outline
+            styleColor: Qt.rgba(
+                            theme.colorBt_.r,
+                            theme.colorBt_.g,
+                            theme.colorBt_.b,
+                            0.5
+                            )
+            visible: value_menu.attr.visible
+            //                && (slider_inside.pressed || slider_inside.hovered)
+            //            visible: false
+            text: (ch_menu.bind_obj?
+                       ch_menu.bind_obj.value:
+                       slider_inside.value).toFixed(value_menu.attr.decimal)
+            color: value_menu.attr.color
+            enabled: !sys_manager.lock
+            font.family: g_settings.fontFamilyNumber
+            font.pixelSize: value_menu.attr.font_size * root.scaleToOrigin
+            anchors {
+                top: parent.top
+                horizontalCenter: parent.horizontalCenter
+            }
+            onTextChanged: {
+                if (ch_menu.bind_obj)
+                    slider_inside.target_value = parseFloat(text);
             }
         }
 
+        MyText {
+            id: name_text
+            z: 10
+            anchors.centerIn: slider_inside
+            style: Text.Outline
+            styleColor: Qt.rgba(
+                            theme.colorBt_.r,
+                            theme.colorBt_.g,
+                            theme.colorBt_.b,
+                            0.5
+                            )
+            width: slider_inside.width
+            editable: true
+            enter_edit_mode_by_click: false
+            elide: Text.ElideMiddle
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: name_menu.attr.name
+            color: theme.colorText_
+            visible: name_menu.attr.visible
+            font.bold: true
+            font.pixelSize: name_menu.attr.font_size * root.scaleToOrigin
+            onText_inputed: name_menu.set_name(text);
+        }
+
     }
 
-    MyText {
-        id: value_text
-        style: Text.Outline
-        styleColor: Qt.rgba(
-                        theme.colorBt_.r,
-                        theme.colorBt_.g,
-                        theme.colorBt_.b,
-                        0.5
-                        )
-        visible: value_menu.attr.visible
-        //                && (slider_inside.pressed || slider_inside.hovered)
-        //            visible: false
-        text: (ch_menu.bind_obj?
-                   ch_menu.bind_obj.value:
-                   slider_inside.value).toFixed(value_menu.attr.decimal)
-        color: value_menu.attr.color
-        enabled: !sys_manager.lock
-        font.family: g_settings.fontFamilyNumber
-        font.pixelSize: value_menu.attr.font_size
-        anchors {
-            bottom: parent.bottom
-            horizontalCenter: parent.horizontalCenter
-        }
-        onTextChanged: {
-            if (ch_menu.bind_obj)
-                slider_inside.target_value = parseFloat(text);
-        }
-    }
-
-    MyText {
-        id: name_text
-        z: 10
-        anchors.centerIn: slider_inside
-        style: Text.Outline
-        styleColor: Qt.rgba(
-                        theme.colorBt_.r,
-                        theme.colorBt_.g,
-                        theme.colorBt_.b,
-                        0.5
-                        )
-        width: slider_inside.width
-        editable: true
-        enter_edit_mode_by_click: false
-        elide: Text.ElideMiddle
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: name_menu.attr.name
-        color: theme.colorText_
-        visible: name_menu.attr.visible
-        font.bold: true
-        font.pixelSize: name_menu.attr.font_size
-        onText_inputed: name_menu.set_name(text);
-    }
-
-    Rectangle {
-        color: "transparent"
-        anchors {
-            top: slider_inside.bottom
-            left: slider_inside.left
-            right: slider_inside.right
-            bottom: parent.bottom
-        }
-    }
+    // Rectangle {
+    //     color: "transparent"
+    //     anchors {
+    //         top: slider_inside.bottom
+    //         left: slider_inside.left
+    //         right: slider_inside.right
+    //         bottom: parent.bottom
+    //     }
+    // }
 
     MyIconMenu {
         id: menu

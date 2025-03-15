@@ -7,9 +7,6 @@ import MyModules 1.0
 ResizableRectangle {
     id: root
     property string path:  "light"
-    height_width_ratio: 1
-    border.width: ((hovered||ligth_mouse.containsMouse))?
-                      g_settings.applyHScale(1):0
     property Item ref: Loader {
         active: false
         sourceComponent: Component {
@@ -23,17 +20,16 @@ ResizableRectangle {
         }
     }
 
-    height: g_settings.applyHScale(40)
-    width: g_settings.applyHScale(40)
-    minimumWidth: g_settings.applyHScale(40)
-    minimumHeight: g_settings.applyHScale(40)
+    height: g_settings.applyHScale(120)
+    width: g_settings.applyHScale(80)
 //    full_parent_enabled: false
     radius: g_settings.applyHScale(5)
     color: "transparent"
     border {
         color: "#D0D0D0"
-        width: hovered?g_settings.applyHScale(1):0
+        width: (hovered||!hide_border)?g_settings.applyHScale(1):0
     }
+    property real scaleToOrigin: Math.min(root.width/g_settings.applyVScale(80), root.height/g_settings.applyVScale(120))
 
     property real bottom_value: -1
     property real top_value: 1
@@ -51,9 +47,10 @@ ResizableRectangle {
     }
     property bool reverse_logic: false
 
-    property color light_color1: "red"
-    property color light_color2: "yellow"
-    property color light_color3: "green"
+    property bool hide_border: true
+    property string light_color1: "red"
+    property string light_color2: "yellow"
+    property string light_color3: "green"
     property real value: ch_menu.bind_obj?
                              ch_menu.bind_obj.value.toFixed(value_menu.attr.decimal):
                              "0"
@@ -71,91 +68,152 @@ ResizableRectangle {
         set_threshold_model_ctx();
     }
 
-    MyStatusIndicator {
-        id: light_bt
-        property bool active_: false
-        property color color_: light_color1
-        active: {
-            if (ch_menu.bind_obj) {
-                if (three_color_mode)
-                    true
-                else {
-                    if (reverse_logic)
-                        root.value < on_off_model.get(0).value
-                    else
-                        root.value > on_off_model.get(0).value
-                }
-            } else {
-                if (three_color_mode)
-                    true
-                else
-                    active_
-            }
-        }
-
+    Item {
         anchors {
             fill: parent
             margins: g_settings.applyHScale(5)
         }
-
-        color: {
-            if (!three_color_mode)
-                light_color_
-            else if (ch_menu.bind_obj) {
-                if (root.value < three_color_model.get(0).value)
-                    light_color1
-                else if (root.value >= three_color_model.get(0).value &&
-                         root.value < three_color_model.get(1).value)
-                    light_color2
-                else if (root.value > three_color_model.get(1).value)
-                    light_color3
-            } else {
-                color_
+        MyStatusIndicator {
+            id: light_bt
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: {
+                var result = (parent.height - height)/2;
+                if (value_text.visible)
+                    result += value_text.height/2;
+                if (name_text.visible)
+                    result -= name_text.height/2;
+                return result;
             }
-        }
 
-        MyMouseArea {
-            id: ligth_mouse
-            anchors.centerIn: parent
-            width: Math.min(parent.width, parent.height)*2/3
-            height: width
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
+            width: height
+            height: {
+                var result =  parent.height
+                if (value_text.visible)
+                    result -= value_text.height;
+                if (name_text.visible)
+                    result -= name_text.height;
+                result = Math.min(parent.width, result);
+                return result;
+            }
 
-            onClicked: {
-                if (three_color_mode) {
-                    if (light_bt.color === light_color1) {
-                        if (!ch_menu.bind_obj)
-                            light_bt.color_ = light_color2;
-                        send_command(2);
-                    } else if (light_bt.color === light_color2) {
-                        if (!ch_menu.bind_obj)
-                            light_bt.color_ = light_color3;
-                        send_command(3);
-                    } else if (light_bt.color === light_color3) {
-                        if (!ch_menu.bind_obj)
-                            light_bt.color_ = light_color1;
-                        send_command(4);
+            // anchors {
+            //     fill: parent
+            //     margins: g_settings.applyHScale(5)
+            // }
+
+            property bool active_: false
+            property color color_: light_color1
+            active: {
+                if (ch_menu.bind_obj) {
+                    if (three_color_mode)
+                        true
+                    else {
+                        if (reverse_logic)
+                            root.value < on_off_model.get(0).value
+                        else
+                            root.value > on_off_model.get(0).value
                     }
                 } else {
-                    if (light_bt.active)
-                        send_command(1);
+                    if (three_color_mode)
+                        true
                     else
-                        send_command(0);
-                    if (!ch_menu.bind_obj)
-                        light_bt.active_ = !light_bt.active_;
+                        active_
                 }
             }
-            function send_command(argment_index) {
-                var press_argument = argument_model.get(argment_index);
-                sys_manager.send_command(name_menu.attr.name,
-                                         cmd_menu.bind_obj,
-                                         press_argument,
-                                         argument_menu.hex_on
-                                         );
+
+
+            color: {
+                if (!three_color_mode)
+                    light_color_
+                else if (ch_menu.bind_obj) {
+                    if (root.value < three_color_model.get(0).value)
+                        light_color1
+                    else if (root.value >= three_color_model.get(0).value &&
+                             root.value < three_color_model.get(1).value)
+                        light_color2
+                    else if (root.value > three_color_model.get(1).value)
+                        light_color3
+                } else {
+                    color_
+                }
+            }
+
+            MyMouseArea {
+                id: ligth_mouse
+                anchors.centerIn: parent
+                width: Math.min(parent.width, parent.height)*2/3
+                height: width
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+
+                onClicked: {
+                    if (three_color_mode) {
+                        if (light_bt.color === light_color1) {
+                            if (!ch_menu.bind_obj)
+                                light_bt.color_ = light_color2;
+                            send_command(2);
+                        } else if (light_bt.color === light_color2) {
+                            if (!ch_menu.bind_obj)
+                                light_bt.color_ = light_color3;
+                            send_command(3);
+                        } else if (light_bt.color === light_color3) {
+                            if (!ch_menu.bind_obj)
+                                light_bt.color_ = light_color1;
+                            send_command(4);
+                        }
+                    } else {
+                        if (light_bt.active)
+                            send_command(1);
+                        else
+                            send_command(0);
+                        if (!ch_menu.bind_obj)
+                            light_bt.active_ = !light_bt.active_;
+                    }
+                }
+                function send_command(argment_index) {
+                    var press_argument = argument_model.get(argment_index);
+                    sys_manager.send_command(name_menu.attr.name,
+                                             cmd_menu.bind_obj,
+                                             press_argument,
+                                             argument_menu.hex_on
+                                             );
+                }
             }
         }
+
+        MyText {
+            id: value_text
+            anchors {
+                bottom: light_bt.top
+                horizontalCenter: parent.horizontalCenter
+            }
+            text: ch_menu.bind_obj?
+                      ch_menu.bind_obj.value.toFixed(value_menu.attr.decimal):
+                      "0"
+            visible: value_menu.attr.visible
+            font.family: g_settings.fontFamilyNumber
+            font.pixelSize: value_menu.attr.font_size * scaleToOrigin
+            color: value_menu.attr.color
+        }
+
+        MyText {
+            id: name_text
+            editable: name_menu.attr.editable
+            tips_text: name_menu.attr.tips_text
+            anchors {
+                top: light_bt.bottom
+                horizontalCenter: parent.horizontalCenter
+            }
+            text: name_menu.attr.name
+            visible: name_menu.attr.visible
+            font.pixelSize: name_menu.attr.font_size * scaleToOrigin
+            font.underline: mouse.containsMouse
+            color: name_menu.attr.color
+            onText_inputed: name_menu.set_name(text);
+        }
+
     }
+
 
     function onBind() {
     }
@@ -183,35 +241,7 @@ ResizableRectangle {
         }
     }
 
-    MyText {
-        id: value_text
-        anchors {
-            bottom: parent.top
-            horizontalCenter: parent.horizontalCenter
-        }
-        text: ch_menu.bind_obj?
-                  ch_menu.bind_obj.value.toFixed(value_menu.attr.decimal):
-                  "0"
-        visible: value_menu.attr.visible
-        font.family: g_settings.fontFamilyNumber
-        font.pixelSize: value_menu.attr.font_size
-        color: value_menu.attr.color
-    }
 
-    MyText {
-        id: name_text
-        editable: name_menu.attr.editable
-        tips_text: name_menu.attr.tips_text
-        anchors {
-            top: parent.bottom
-            horizontalCenter: parent.horizontalCenter
-        }
-        text: name_menu.attr.name
-        visible: name_menu.attr.visible
-        font.pixelSize: name_menu.attr.font_size
-        color: name_menu.attr.color
-        onText_inputed: name_menu.set_name(text);
-    }
 
     MyIconMenu {
         id: menu
@@ -481,6 +511,10 @@ ResizableRectangle {
                     'three_color_mode'      :   three_color_mode         ,
                     'light_color_link_ch'   :   light_color_link_ch      ,
                     'light_color'           :   light_color              ,
+                    'light_color1'          :   light_color1             ,
+                    'light_color2'          :   light_color2             ,
+                    'light_color3'          :   light_color3             ,
+                    'hide_border'           :   hide_border              ,
                     'reverse_logic'         :   reverse_logic            ,
                     'threshold_model_ctx'   :   get_threshold_model_ctx(),
                 },
