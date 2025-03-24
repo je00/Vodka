@@ -38,6 +38,7 @@ win32 {
     target.path = C:/vofa+_publish/plugins/dataengines
     INSTALLS += target
 }
+
 macx {
     DESTDIR = $$OUT_PWD/..
     target.files = $$DESTDIR/lib$${TARGET}.1.0.0.dylib
@@ -45,4 +46,10 @@ macx {
     INSTALLS += target
 }
 
+unix:!macx {
+    DESTDIR = $$OUT_PWD/..
+    target.files = $$DESTDIR/lib$${TARGET}.so.1.0.0
+    target.path = /home/je00/vofa+_publish/plugins/dataengines
+    INSTALLS += target
+}
 
