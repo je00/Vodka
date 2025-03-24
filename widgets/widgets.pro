@@ -1,4 +1,4 @@
 RESOURCES += \
     widgets.qrc
 
-TRANSLATIONS += translations/English.ts translations/TraditionalChinese.ts
+TRANSLATIONS += translations/English.ts

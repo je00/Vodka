@@ -12,7 +12,7 @@ import "./"
 
 ResizableRectangle {
     id: root
-    property string path: "cube"
+    property string path: "Cube"
     property Item ref: Loader {
         active: false
         sourceComponent: Component {

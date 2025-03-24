@@ -22,7 +22,7 @@ ResizableRectangle {
         }
     }
 
-    property string path: "slider"
+    property string path: "Slider"
     property real from: 0
     property real to: 1000
     property real step_size: 1

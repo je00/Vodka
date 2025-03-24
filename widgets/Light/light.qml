@@ -6,7 +6,7 @@ import MyModules 1.0
 
 ResizableRectangle {
     id: root
-    property string path:  "light"
+    property string path:  "Light"
     property Item ref: Loader {
         active: false
         sourceComponent: Component {

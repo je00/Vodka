@@ -18,7 +18,7 @@ ResizableRectangle {
             }
         }
     }
-    property string path:  "bound_bt"
+    property string path:  "Button"
 
     full_parent_enabled: true
     width: g_settings.applyHScale(80)
@@ -181,7 +181,6 @@ ResizableRectangle {
         }
         CmdMenu {
             id: cmd_menu
-            title: qsTr("绑定命令")
             onBind_objChanged: {
                 if (bind_obj) {
                     name_menu.attr.name_link_cmd = true;

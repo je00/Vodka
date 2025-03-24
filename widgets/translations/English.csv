@@ -1,0 +1,256 @@
+上下文,源文本（中文）,翻译文本（英文）
+ExtraButtonDelay,重置,Reset
+ExtraButtonDelay,自动回弹,Auto Rebound
+ExtraButtonDelay,延时(ms)：,Delay (ms):
+ExtraButtonDelay,通道数值,Channel Value
+ExtraButtonDelay,"阈值时,按钮激活","When threshold is reached, the button is activated"
+ExtraButtonDelay,点击可切换逻辑,Click to Toggle Logic
+ExtraButtonDelay,阈值：,Threshold:
+ExtraButtonDelay,绑定命令,Bind Command
+ExtraButtonDelay,请求激活,Request Activation
+ExtraButtonDelay,请求关闭,Request Deactivation
+ExtraButtonDelay,恢复默认配色,Restore Default Colors
+ExtraButtonDelay,字体颜色,Font Color
+ExtraButtonDelay,激活颜色,Active Color
+ExtraButtonDelay,按钮颜色,Button Color
+ExtraButtonDelay,外环颜色,Ring Color
+ExtraButtonDelay,自定义,Customize
+ExtraButtonDelay,已选中，再点击可修改颜色,"Selected. Click again to modify color"
+ExtraButtonDelay,点击可选中自定义颜色，再点击可修改颜色,"Click to select a custom color, then click to modify it"
+ExtraButtonDelay,跟随,Follow
+ExtraButtonDelay,跟随已绑定通道,Follow Bound Channel
+ExtraButtonDelay,（暂无）,(None)
+ExtraButtonToggle,重置,Reset
+ExtraButtonToggle,通道数值,Channel Value
+ExtraButtonToggle,"阈值时,按钮激活","When threshold is reached, the button is activated"
+ExtraButtonToggle,点击可切换逻辑,Click to Toggle Logic
+ExtraButtonToggle,阈值：,Threshold:
+ExtraButtonToggle,绑定命令,Bind Command
+ExtraButtonToggle,请求激活,Request Activation
+ExtraButtonToggle,请求关闭,Request Deactivation
+ExtraButtonToggle,恢复默认配色,Restore Default Colors
+ExtraButtonToggle,字体颜色,Font Color
+ExtraButtonToggle,按钮颜色,Button Color
+ExtraButtonToggle,外环颜色,Ring Color
+ExtraButtonToggle,关闭颜色,Inactive Color
+ExtraButtonToggle,激活颜色,Active Color
+ExtraButtonToggle,自定义,Customize
+ExtraButtonToggle,已选中，再点击可修改颜色,"Selected. Click again to modify color"
+ExtraButtonToggle,点击可选中自定义颜色，再点击可修改颜色,"Click to select a custom color, then click to modify it"
+ExtraButtonToggle,跟随,Follow
+ExtraButtonToggle,跟随已绑定通道,Follow Bound Channel
+ExtraButtonToggle,（暂无）,(None)
+ExtraDial,重置,Reset
+ExtraDial,最小值,Min
+ExtraDial,最大值,Max
+ExtraDial,步进,Step Size
+ExtraDial,绑定命令,Bind Command
+ExtraDial,数值更新时发送，当前,"Send on value update: Current "
+ExtraDial,鼠标弹起时发送，当前,"Send on mouse release: Current "
+ExtraDial,恢复默认配色,Restore Default Colors
+ExtraDial,字体颜色,Font Color
+ExtraDial,旋钮颜色,Knob Color
+ExtraDial,外环颜色,Ring Color
+ExtraDial,自定义,Customize
+ExtraDial,已选中，再点击可修改颜色,"Selected. Click again to modify color"
+ExtraDial,点击可选中自定义颜色，再点击可修改颜色,"Click to select a custom color, then click to modify it"
+ExtraDial,跟随,Follow
+ExtraDial,跟随已绑定通道,Follow Bound Channel
+ExtraDial,（暂无）,(None)
+ExtraDial,鼠标位置数值,Mouse Position Value
+MaterialDial,重置,Reset
+MaterialDial,最小值,Min
+MaterialDial,最大值,Max
+MaterialDial,步进,Step Size
+MaterialDial,绑定命令,Bind Command
+MaterialDial,数值更新时发送，当前,"Send on value update: Current "
+MaterialDial,鼠标弹起时发送，当前,"Send on mouse release: Current "
+MaterialDial,恢复默认配色,Restore Default Colors
+MaterialDial,字体颜色,Font Color
+MaterialDial,手柄颜色,Handle Color
+MaterialDial,外环颜色,Ring Color
+MaterialDial,自定义,Customize
+MaterialDial,已选中，再点击可修改颜色,"Selected. Click again to modify color"
+MaterialDial,点击可选中自定义颜色，再点击可修改颜色,"Click to select a custom color, then click to modify it"
+MaterialDial,跟随,Follow
+MaterialDial,跟随已绑定通道,Follow Bound Channel
+MaterialDial,（暂无）,(None)
+MaterialDial,鼠标位置数值,Mouse Position Value
+MaterialJoystick,重置,Reset
+MaterialJoystick,隐藏数值,Hide Value
+MaterialJoystick,自动回弹,Auto Rebound
+MaterialJoystick,最小值,Min
+MaterialJoystick,最大值,Max
+MaterialJoystick,步进,Step Size
+MaterialJoystick,绑定命令,Bind Command
+MaterialJoystick,数值更新时发送，当前,"Send on value update: Current "
+MaterialJoystick,鼠标弹起时发送，当前,"Send on mouse release: Current "
+MaterialJoystick,恢复默认配色,Restore Default Colors
+MaterialJoystick,字体颜色,Font Color
+MaterialJoystick,手柄颜色,Handle Color
+MaterialJoystick,外环颜色,Ring Color
+MaterialJoystick,自定义,Customize
+MaterialJoystick,已选中，再点击可修改颜色,"Selected. Click again to modify color"
+MaterialJoystick,点击可选中自定义颜色，再点击可修改颜色,"Click to select a custom color, then click to modify it"
+MaterialJoystick,跟随,Follow
+MaterialJoystick,鼠标位置数值,Mouse Position Value
+bound_bt,绑定命令,Bind Command
+bound_bt,按下,Pressed
+bound_bt,抬起,Released
+bound_bt,重置,Reset
+bound_bt,恢复默认配色,Restore Default Colors
+bound_bt,边框宽度:,Border Width:
+bound_bt,不透明度:,Opacity:
+bound_bt,背景阴影,Background Shadow
+bound_bt,颜色1,Color 1
+bound_bt,颜色2,Color 2
+bound_bt,边框,Frame
+bound_bt,自定义,Customize
+bound_bt,已选中，再点击可修改颜色,"Selected. Click again to modify color"
+bound_bt,点击可选中自定义颜色，再点击可修改颜色,"Click to select a custom color, then click to modify it"
+bound_bt,跟随,Follow
+circular_gauge,重置,Reset
+circular_gauge,刻度数量,Tick Count
+circular_gauge,最小值,Min
+circular_gauge,最大值,Max
+circular_gauge,最小角度,Min Angle
+circular_gauge,最大角度,Max Angle
+circular_gauge,警告线,Warning Line
+circular_gauge,相对位置,Relative Position
+circular_gauge,对应数值,Corresponding Value
+circular_gauge,开启警告,Enable Warning
+circular_gauge,警告反向,Invert Warning
+circular_gauge,刻度小数位数,Decimal Places
+circular_gauge,刻度数字缩放,Label Scaling
+circular_gauge,刻度数字位置,Label Position
+circular_gauge,背景外框,Background Frame
+circular_gauge,背景阴影,Background Shadow
+circular_gauge,隐藏外框,Hide Frame
+circular_gauge,背景颜色,Background Color
+circular_gauge,跟随,Follow
+circular_gauge,自定义颜色...,Custom Color...
+circular_gauge,背景不透明度：,Background Opacity:
+cube,双击:,Double-Click:
+cube,隐藏位姿偏置设置,Hide Pose Offset Settings
+cube,弹出位姿偏置设置,Show Pose Offset Settings
+cube,向下还原,Restore Down
+cube,全屏显示,Full Screen
+cube,右键:弹出设置菜单,Right-Click: Show Settings Menu
+cube,四元数模式,Quaternion Mode
+cube,欧拉角模式,Euler Angle Mode
+cube,点击可切换为,Click to Switch to
+cube,单位:角度,Unit: Degrees
+cube,单位:弧度,Unit: Radians
+cube,点击可切换单位为,Click to Switch Unit to
+cube,弧度,Radian
+cube,角度,Degree
+cube,模型文件,Model File
+cube,cube,Cube
+cube,模型视图,Model View
+cube,正视图,Front View
+cube,前,Front
+cube,后,Back
+cube,左,Left
+cube,右,Right
+cube,上,Top
+cube,下,Bottom
+cube,斜视图,Oblique View
+cube,左前上,Left-Front-Top
+cube,右前上,Right-Front-Top
+cube,左前下,Left-Front-Bottom
+cube,右前下,Right-Front-Bottom
+cube,右后上,Right-Back-Top
+cube,左后上,Left-Back-Top
+cube,右后下,Right-Back-Bottom
+cube,左后下,Left-Back-Bottom
+cube,居中模型,Center Model
+cube,自动计算模型的偏置和比例,Auto-Calculate Model Offset & Scale
+cube,原始文件位姿,Original File Pose
+cube,拖入时自动居中,Auto-Center on Drag
+cube,显示模型坐标轴,Show Model Axes
+cube,显示世界坐标轴,Show World Axes
+cube,模型颜色,Model Color
+cube,跟随,Follow
+cube,自定义颜色...,Custom Color...
+cube,已选中，再点击可修改颜色,"Selected. Click again to modify color"
+cube,点击可选中自定义颜色，再点击可修改颜色,"Click to select a custom color, then click to modify it"
+cube,背景颜色,Background Color
+cube,背景不透明度：,Background Opacity:
+cube,隐藏外框,Hide Frame
+cube,位姿偏置设置窗口,Pose Offset Settings
+cube,直接在控件中间双击,Double-Click in Widget Center
+cube,也可以显示/隐藏位姿偏置设置窗口,Show/Hide Pose Offset Settings
+cube,模型将按照原始文件的位姿放置,Model Follows Original File Pose
+cube,角度偏置,Angle Offset
+cube,直接输入或鼠标滚轮设置,Input or Mouse Wheel Adjustment
+cube,位置偏置,Position Offset
+example,按下,Pressed
+example,抬起,Released
+gauge,基线位置,Baseline Position
+gauge,相对位置,Relative Position
+gauge,对应数值,Corresponding Value
+gauge,重置,Reset
+gauge,上限,Max
+gauge,下限,Min
+gauge,刻度小数位数,Decimal Places
+gauge,刻度数字缩放,Label Scaling
+gauge,开启警告,Enable Warning
+gauge,警告反向,Invert Warning
+gauge,警告下限,Lower Warning
+gauge,警告上限,Upper Warning
+gauge,背景外框,Background Frame
+gauge,背景阴影,Background Shadow
+gauge,隐藏外框,Hide Frame
+gauge,背景颜色,Background Color
+gauge,跟随,Follow
+gauge,自定义颜色...,Custom Color...
+gauge,背景不透明度：,Background Opacity:
+image,点击此处可修改图片标题,Click to Edit Image Title
+image,指定图片,Assign Image
+image,特效,Effects
+image,None,None
+image,显示特效参数,Show Effect Parameters
+image,隐藏标题,Hide Title
+image,隐藏外框,Hide Frame
+light,阈值,Threshold
+light,阈值1,Threshold 1
+light,阈值2,Threshold 2
+light,绑定命令,Bind Command
+light,亮灭模式 灯灭时点击,On/Off Mode (Off State)
+light,亮灭模式 灯亮时点击,On/Off Mode (On State)
+light,三色模式 颜色1时点击,Tri-Color Mode (Color 1)
+light,三色模式 颜色2时点击,Tri-Color Mode (Color 2)
+light,三色模式 颜色3时点击,Tri-Color Mode (Color 3)
+light,模式配置,Mode Settings
+light,模式:,Mode:
+light,三色,Tri-Color
+light,亮灭,On/Off
+light,点击可切换为亮灭模式,Click to Switch to On/Off Mode
+light,点击可切换为三色模式,Click to Switch to Tri-Color Mode
+light,逻辑:,Logic:
+light,"阈值时,灯亮","Light On When Threshold Reached"
+light,点击可切换逻辑,Click to Toggle Logic
+light,自定义颜色,Custom Color
+light,已选中，再点击可修改颜色,"Selected. Click again to modify color"
+light,点击可选中自定义颜色，再点击可修改颜色,"Click to select a custom color, then click to modify it"
+light,颜色跟随已绑定频道,Color Follows Bound Channel
+light,"颜色 ( -∞ ,阈值1)","Color (-∞, Threshold 1)"
+light,"颜色 [阈值1,阈值2)","Color [Threshold 1, Threshold 2)"
+light,"颜色 [阈值2, +∞ )","Color [Threshold 2, +∞)"
+slider,绑定命令,Bind Command
+slider,操作输入框时发送数值，当前,"Send Value on Input: Current "
+slider,重置,Reset
+slider,最小值,Min
+slider,最大值,Max
+slider,步进,Step Size
+slider,滑块移动时发送，当前,"Send on Slider Move: Current "
+slider,鼠标弹起时发送，当前,"Send on Mouse Release: Current "
+slider,不透明度:,Opacity:
+slider,自定义背景颜色,Custom Background Color
+slider,已选中，再点击可修改颜色,"Selected. Click again to modify color"
+slider,点击可选中自定义颜色，再点击可修改颜色,"Click to select a custom color, then click to modify it"
+slider,跟随,Follow
+slider,背景外框,Background Frame
+slider,背景阴影,Background Shadow
+slider,隐藏外框,Hide Frame
+slider,鼠标位置数值,Mouse Position Value
