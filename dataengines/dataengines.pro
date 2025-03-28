@@ -26,3 +26,9 @@ macx {
     target.path = /Users/je0000/vofa+_publish/plugins/dataengines
     INSTALLS += target
 }
+
+unix:!macx {
+    target.files = ./generated/*.json
+    target.path = /home/je00/vofa+_publish/plugins/dataengines
+    INSTALLS += target
+}
