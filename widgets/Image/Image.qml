@@ -8,8 +8,8 @@ ResizableRectangle {
     width: g_settings.applyHScale(220)
     height: g_settings.applyHScale(180)
     border.width: ((is_hide_border&&!hovered)?0:g_settings.applyHScale(1))
-    property string path:  "image"
-    property string title: "image"
+    property string path:  "Image"
+    property string title: "Image"
     property string current_directory: ""   // set by system
     property int img_index: -1
     property bool is_hide_name: false
