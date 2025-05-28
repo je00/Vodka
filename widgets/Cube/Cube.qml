@@ -157,10 +157,7 @@ ResizableRectangle {
         //            height: (count - 1)*30
         //            background_color: ""
         DeleteMenuItem {
-            //            target: root
-            onTriggered: {
-                root.destroy();
-            }
+            target: root
         }
 
         ScreenshotMenuItem {
