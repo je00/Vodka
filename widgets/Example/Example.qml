@@ -1,4 +1,60 @@
-﻿import QtQuick 2.12;
+﻿// =============================================================================
+// 自定义控件开发接口速查 —— 本文件既是说明，也是可直接复制的最小模板。
+// 一个控件 = 一个继承 ResizableRectangle 的 .qml；目录名、文件名、path 三者一致。
+// 下列是控件能用到的全部接口，按用途分组；无需 import，全局对象已自动注入。
+//
+// ■ 控件骨架（必备）
+//   property string path             目录名，主程序靠它定位控件
+//   get_widget_ctx() / set_widget_ctx(ctx)
+//                                    导出/还原本控件全部配置(JSON)，做保存与恢复
+//   property Item ref                把内部菜单 id 以 ref_<id> 暴露，供配置还原定位
+//   ResizableRectangle 基类          可拖拽改尺寸；常用 width/height/minimumWidth/
+//                                    minimumHeight/color/border/radius
+//   root.mouse                       基类开放的 MouseArea（如右键弹出菜单）
+//
+// ■ 注入的全局对象
+//   g_settings                       DPI/字体缩放：applyHScale(px)/applyVScale(px)
+//                                    把设计像素换算到当前屏幕；fontPixelSizeBig/Normal、
+//                                    fontFamilyNumber、colorName[key]
+//   appTheme                         当前主题色，随主题切换：mainColor/fontColor/
+//                                    bgColor/lineColor/goodColor… 通道色模型 lineColors
+//   sys_manager                      运行环境总线，见下方“发送 / 通道”
+//
+// ■ 通道  —— 在 MyMenu 内放 ChMenu { id: ch_menu }
+//   ch_menu.index                    绑定第几个通道(序号)，可直接读写
+//   ch_menu.bind_obj                 当前通道对象，未绑定为 null
+//     读  .index .name .color .value .scale .yoffset .xoffset .decimal .is_draw
+//     写  .set_name(v) .set_color(v) .set_scale(v) .set_yoffset(v)
+//         .set_xoffset(v) .set_decimal(v) .set_is_draw(v)
+//                                    写入即同步到数据设置面板与 datahub
+//
+// ■ 命令  —— 在 MyMenu 内放 CmdMenu { id: cmd_menu }
+//   cmd_menu.bind_cmd_index          读写：绑定的命令下标路径，顶层 [0]、群组内 [1,2]
+//     具名封装 set_bind_cmd_index(p) / get_bind_cmd_index() / clear_bind() / is_bound()
+//   cmd_menu.bind_obj_sending        只读：绑定的命令是否正在(循环)发送中
+//   cmd_menu.exclusion               读写：是否单选绑定，默认 true
+//   cmd_menu.bind_obj                当前命令对象，未绑定为 null
+//     读  .name .hex_on .cmd_hex .loop_on .loop_ms .loop_count .is_group
+//         .index .cmd_index .intro_on .intro
+//     写  .set(key, value)           key 取上面任一字段名，如 .set("loop_count", 5)
+//
+// ■ 命令参数 —— 在 MyMenu 内放 ArgumentMenu { id: argument_menu; cmd_obj: cmd_menu.bind_obj }
+//   argument_menu.argument_count() / argument_at(i)
+//   argument_menu.set_argument_name(i,v) / set_float_value(i,v) / set_hex_value(i,v)
+//                 / set_enabled(i,v) / set_hex_on(v)
+//                                    写入与右键菜单改参数同源，发送时即时生效
+//
+// ■ 发送（内部自动判断是否已连接）
+//   sys_manager.send_command(path, cmd_menu.bind_obj, argItem, hex_on)
+//                                    argItem = 参数 model.get(i)，含 name/float_value/
+//                                    hex_value/enabled
+//   sys_manager.send_string(text, arg) / send_hex(hexStr, arg)
+//   sys_manager.connected            是否已连接
+//
+// ■ 其它常用
+//   MyMenu 内 DeleteMenuItem { target: root }    删除本控件的菜单项
+// =============================================================================
+import QtQuick 2.12;
 import MyModules 1.0
 
 ResizableRectangle {
