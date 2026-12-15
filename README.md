@@ -61,6 +61,6 @@ mkdir -p build/engines build/indexfloat
 
 ## 更多资料
 
-伏特加上位机更名为 VOFA+ 后，插件仓库沿用 Vodka 这个名字。本仓库在 [Gitee](https://gitee.com/gutega/Vodka) 与 [GitHub](https://github.com/je00/Vodka) 同步发布，代码统一由 VOFA+ 内部仓库单向导出。可在本仓库的 Issues 反馈使用问题，安装包请前往 [官网下载页](https://www.vofa.plus/downloads/) 或 [Gitee 发行版](https://gitee.com/gutega/Vodka/releases) 获取。
+伏特加上位机更名为 VOFA+ 后，插件仓库沿用 Vodka 这个名字。本仓库在 [Gitee](https://gitee.com/gutega/Vodka) 与 [GitHub](https://github.com/je00/Vodka) 同步发布，代码统一由 VOFA+ 内部仓库单向导出。可在本仓库的 Issues 反馈使用问题，安装包请前往 [官网下载页](https://www.vofa.plus/downloads/) 或 [Gitee 下载仓](https://gitee.com/gutega/vofa-downloads/releases) 获取。
 
 [官网](https://www.vofa.plus) · [下载 VOFA+](https://www.vofa.plus/downloads/) · [使用教程](https://www.vofa.plus/docs/learning) · [协议引擎介绍](https://www.vofa.plus/docs/learning/dataengines/introduce) · [控件介绍](https://www.vofa.plus/docs/learning/widgets/introduce)
