@@ -49,7 +49,13 @@ Control {
     property real yValue
     property real mouseXValueOrigin
     property real mouseYValueOrigin
-    property bool pressed: mouseArea.pressed && isMouseInHandle()
+    property bool input_enabled: true
+    property bool __cancel_input_pulse: false
+    property int __cancel_input_generation: 0
+    readonly property bool __input_surface_visible:
+        input_enabled && !__cancel_input_pulse
+    property bool pressed:
+        __input_surface_visible && mouseArea.pressed && isMouseInHandle()
     property real from: -1
     property real to: 1
     property real stepSize: 0.1
@@ -66,6 +72,25 @@ Control {
     }
     property bool boundEnabled: true
     signal valueChanged();
+
+    function cancel_input() {
+        var generation = ++__cancel_input_generation;
+        // MouseArea 退出可见树会释放 grab；回中只更新本地视觉，不发 valueChanged。
+        __cancel_input_pulse = true;
+        mouseArea.clear_press_state();
+        control.focus = false;
+        if (boundEnabled)
+            resetCenter(false);
+        Qt.callLater(function() {
+            if (generation === control.__cancel_input_generation)
+                control.__cancel_input_pulse = false;
+        });
+    }
+
+    onInput_enabledChanged: {
+        if (!input_enabled)
+            cancel_input();
+    }
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
@@ -114,6 +139,7 @@ Control {
 
     MyMouseArea {
         id: mouseArea
+        visible: control.__input_surface_visible
         property real mouseXPressed: -1
         property real mouseYPressed: -1
         property real handleXPressed: -1
@@ -126,7 +152,16 @@ Control {
         width: background.width
         height: background.height
 
+        function clear_press_state() {
+            mouseXPressed = -1;
+            mouseYPressed = -1;
+            handleXPressed = -1;
+            handleYPressed = -1;
+        }
+
         function updateTargetPosition() {
+            if (!control.__input_surface_visible)
+                return;
             var centerHandleX = handleXPressed + handle.width/2;
             var centerHandleY = handleYPressed + handle.height/2;
 
@@ -193,6 +228,10 @@ Control {
             updateTargetPosition();
         }
         onPressed: {
+            if (!control.__input_surface_visible) {
+                mouse.accepted = true;
+                return;
+            }
             if (!isMouseInHandle())
                 return;
             mouseXPressed = mouseX;
@@ -203,36 +242,36 @@ Control {
         }
 
         onReleased: {
-            mouseXPressed = -1;
-            mouseYPressed = -1;
-            handleXPressed = -1;
-            handleYPressed = -1;
+            clear_press_state();
             if (boundEnabled) {
                 resetCenter();
             }
 
         }
+        onCanceled: clear_press_state()
     }
 
     onBoundEnabledChanged: {
         resetCenter();
     }
 
-    function resetCenter() {
-        var xTarget = root.from + (root.to - root.from)/2;
-        var yTarget = xValue;
+    function resetCenter(notify=true) {
+        var xTarget = control.from + (control.to - control.from)/2;
+        var yTarget = xTarget;
         var changed = (xValue !== xTarget || yValue !== yTarget);
 
         control.positionX = 0.5;
         control.positionY = 0.5;
-        xValue = root.from + (root.to - root.from)/2
-        yValue = xValue;
+        xValue = xTarget;
+        yValue = yTarget;
 
-        if (changed)
+        if (changed && notify)
             control.valueChanged();
     }
 
-    function bound(val) { return Math.max(root.from, Math.min(root.to, val)); }
+    function bound(val) {
+        return Math.max(control.from, Math.min(control.to, val));
+    }
 
     function adjustToMultiple(num, multiple, method = 'round') {
         const operations = {

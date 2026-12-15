@@ -1,0 +1,52 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="acc" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#3fa7ff"/>
+<stop offset="1" stop-color="#a06bff"/>
+</linearGradient>
+</defs>
+
+<!-- outer rounded frame, thin neutral stroke: works light+dark -->
+<rect x="112" y="112" width="800" height="800" rx="48" fill="none" stroke="#8a8f99" stroke-width="2"/>
+<rect x="140" y="140" width="744" height="744" rx="32" fill="#8a8f99" opacity="0.12"/>
+
+<!-- corner reticle brackets -->
+<g stroke="#8a8f99" stroke-width="3" fill="none" stroke-linecap="round">
+<path d="M200 244 L200 200 L244 200"/>
+<path d="M780 200 L824 200 L824 244"/>
+<path d="M200 780 L200 824 L244 824"/>
+<path d="M824 780 L824 824 L780 824"/>
+</g>
+
+<!-- faint grid -->
+<g stroke="#8a8f99" stroke-width="1" opacity="0.2">
+<line x1="200" y1="384" x2="824" y2="384"/>
+<line x1="200" y1="640" x2="824" y2="640"/>
+<line x1="384" y1="200" x2="384" y2="824"/>
+<line x1="640" y1="200" x2="640" y2="824"/>
+</g>
+
+<!-- IMAGE glyph: framed picture with mountains + sun -->
+<g>
+<rect x="356" y="356" width="312" height="240" rx="20" fill="none" stroke="#8a8f99" stroke-width="7"/>
+<circle cx="430" cy="424" r="26" fill="none" stroke="#8a8f99" stroke-width="7"/>
+<!-- mountains -->
+<path d="M356 566 L356 566 L448 456 L520 528 L576 470 L668 566 Z" fill="#8a8f99" opacity="0.5"/>
+<path d="M356 566 L448 456 L520 528 L576 470 L668 566" fill="none" stroke="#8a8f99" stroke-width="7" stroke-linejoin="round"/>
+</g>
+
+<!-- diagonal 'no image' slash with accent gradient -->
+<line x1="372" y1="372" x2="652" y2="580" stroke="url(#acc)" stroke-width="9" stroke-linecap="round"/>
+
+
+<!-- label as vector paths (font-independent) -->
+<g fill="#8a8f99">
+<path transform="translate(345.22,742.00) scale(0.02246,-0.02246)" d="M139 1493H395L899 264V1493H1094V0H838L334 1229V0H139Z"/>
+<path transform="translate(388.92,742.00) scale(0.02246,-0.02246)" d="M905 745Q905 1074 837.5 1215.0Q770 1356 616 1356Q463 1356 395.5 1215.0Q328 1074 328 745Q328 417 395.5 276.0Q463 135 616 135Q770 135 837.5 275.5Q905 416 905 745ZM1116 745Q1116 355 992.5 163.0Q869 -29 616 -29Q363 -29 240.0 162.0Q117 353 117 745Q117 1136 240.5 1328.0Q364 1520 616 1520Q869 1520 992.5 1328.0Q1116 1136 1116 745Z"/>
+<path transform="translate(476.31,742.00) scale(0.02246,-0.02246)" d="M201 1493H1030V1323H717V170H1030V0H201V170H514V1323H201Z"/>
+<path transform="translate(520.00,742.00) scale(0.02246,-0.02246)" d="M86 1493H356L614 733L874 1493H1145V0H958V1319L692 532H539L272 1319V0H86Z"/>
+<path transform="translate(563.69,742.00) scale(0.02246,-0.02246)" d="M616 1315 403 551H829ZM494 1493H739L1196 0H987L877 389H354L246 0H37Z"/>
+<path transform="translate(607.39,742.00) scale(0.02246,-0.02246)" d="M1104 123Q1023 48 921.5 9.5Q820 -29 702 -29Q418 -29 260.0 174.5Q102 378 102 745Q102 1111 262.0 1315.5Q422 1520 707 1520Q801 1520 887.0 1493.5Q973 1467 1053 1413V1206Q972 1283 887.0 1319.5Q802 1356 707 1356Q510 1356 411.5 1203.5Q313 1051 313 745Q313 434 408.5 284.5Q504 135 702 135Q769 135 819.5 150.5Q870 166 911 199V600H694V766H1104Z"/>
+<path transform="translate(651.08,742.00) scale(0.02246,-0.02246)" d="M197 1493H1083V1323H399V881H1053V711H399V170H1102V0H197Z"/>
+</g>
+</svg>

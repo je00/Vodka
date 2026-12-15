@@ -12,6 +12,7 @@ import "../Library/Modules"
 
 ResizableRectangle {
     id: root
+    context_menu: menu
     color: "transparent"
     // path属性是每个控件都需要指定的，务必保证它们与你的控件目录名字一致
     property string path:  "Gauge"
@@ -38,6 +39,10 @@ ResizableRectangle {
     property real danger_to_ratio: 1
     property bool danger_on: false
     property bool danger_reverse: false
+    property bool __ratio_cancel_pulse: false
+    property int __ratio_cancel_generation: 0
+    readonly property bool __ratio_drag_enabled:
+        root.__business_input_enabled && !__ratio_cancel_pulse
 
     readonly property real base:        (root.from + (root.to - root.from)*base_ratio).toFixed(fix_decimal)
     readonly property real danger_from: (root.from + (root.to - root.from)*danger_from_ratio).toFixed(fix_decimal)
@@ -71,6 +76,30 @@ ResizableRectangle {
                                               &&(gauge.value.toFixed(fix_decimal) >= root.danger_to))
     readonly property color base_line_color: appTheme.lineColor
     //    border.width: g_settings.applyHScale(1)
+
+    business_cancel_handler: function() {
+        root.cancel_ratio_interactions();
+    }
+
+    function cancel_ratio_interactions() {
+        var generation = ++__ratio_cancel_generation;
+        // 所有实际拖柄同步退出可见树，释放任一活动 grab。
+        __ratio_cancel_pulse = true;
+        for (var i = 0; i < ratio_instantiator.count; i++) {
+            var handle = ratio_instantiator.objectAt(i);
+            if (handle && handle.cancel_ratio_interaction !== undefined)
+                handle.cancel_ratio_interaction();
+        }
+        Qt.callLater(function() {
+            if (generation === root.__ratio_cancel_generation)
+                root.__ratio_cancel_pulse = false;
+        });
+    }
+
+    onDanger_onChanged: {
+        if (!danger_on)
+            cancel_ratio_interactions();
+    }
 
     border.width: (((theme.hideBorder
                      &&!hovered
@@ -320,6 +349,7 @@ ResizableRectangle {
                     }
 
                     Instantiator {
+                        id: ratio_instantiator
                         model: ListModel {
                             ListElement {
                                 z: 2
@@ -362,6 +392,11 @@ ResizableRectangle {
                             }
                             parent: value_bar_container
                             anchors.fill: parent
+
+                            function cancel_ratio_interaction() {
+                                ratio_rect_mouse.status = null;
+                            }
+
                             Rectangle {
                                 id: ratio_rect
                                 radius: height/2
@@ -419,8 +454,11 @@ ResizableRectangle {
 
                             MyMouseArea {
                                 id: ratio_rect_mouse
+                                visible: !root.__ratio_cancel_pulse
+                                enabled: root.__ratio_drag_enabled
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                acceptedButtons: Qt.LeftButton
                                 property var status
                                 x: {
                                     if (model.x_pos === 0.5) {
@@ -446,6 +484,11 @@ ResizableRectangle {
                                     }
                                 ]
                                 onPressed: {
+                                    if (!root.__ratio_drag_enabled) {
+                                        mouse.accepted = false;
+                                        status = null;
+                                        return;
+                                    }
                                     status = {
                                         mouseY: mouseY,
                                         ratio: root[model.ratio]
@@ -453,24 +496,27 @@ ResizableRectangle {
                                 }
 
                                 onPositionChanged: {
-                                    if (pressed) {
-                                        var tmp_ratio = status.ratio
-                                                + ((status.mouseY - mouseY) / value_bar_container.height);
-                                        if (model.max !== undefined) {
-                                            tmp_ratio = Math.min(root[model.max], tmp_ratio)
-                                        } else {
-                                            tmp_ratio = Math.min(1, tmp_ratio)
-                                        }
-
-                                        if (model.min !== undefined) {
-                                            tmp_ratio = Math.max(root[model.min], tmp_ratio)
-                                        } else {
-                                            tmp_ratio = Math.max(0, tmp_ratio)
-                                        }
-
-                                        fix_ratio(model.ratio, tmp_ratio);
+                                    if (!root.__ratio_drag_enabled
+                                            || !pressed || !status)
+                                        return;
+                                    var tmp_ratio = status.ratio
+                                            + ((status.mouseY - mouseY) / value_bar_container.height);
+                                    if (model.max !== undefined) {
+                                        tmp_ratio = Math.min(root[model.max], tmp_ratio)
+                                    } else {
+                                        tmp_ratio = Math.min(1, tmp_ratio)
                                     }
+
+                                    if (model.min !== undefined) {
+                                        tmp_ratio = Math.max(root[model.min], tmp_ratio)
+                                    } else {
+                                        tmp_ratio = Math.max(0, tmp_ratio)
+                                    }
+
+                                    fix_ratio(model.ratio, tmp_ratio);
                                 }
+                                onReleased: status = null
+                                onCanceled: status = null
                             }
                         }
 
@@ -519,7 +565,7 @@ ResizableRectangle {
         target: root.mouse
         function onClicked(mouse) {
             if (mouse.button === Qt.RightButton) {
-                menu.popup();
+                root.open_context_menu(menu, mouse.x, mouse.y);
             }
         }
     }

@@ -59,9 +59,29 @@ import MyModules 1.0
 
 ResizableRectangle {
     id: root
+    context_menu: menu
 
     // path属性是每个控件都需要指定的，务必保证它们与你的控件目录名字一致
     property string path:  "Example"
+    property bool __business_cancel_gate: false
+    property bool __business_armed: false
+    business_cancel_handler: function() {
+        root.__cancel_pending_business();
+    }
+
+    function __business_action_allowed() {
+        return root.__business_input_enabled
+                && !root.__business_cancel_gate;
+    }
+
+    function __cancel_pending_business() {
+        // 取消不会合成“抬起”；临时禁用一拍只用于主动释放当前抓取。
+        root.__business_armed = false;
+        root.__business_cancel_gate = true;
+        Qt.callLater(function() {
+            root.__business_cancel_gate = false;
+        });
+    }
 
     property Item ref: Loader {
         active: false
@@ -132,12 +152,30 @@ ResizableRectangle {
     }
 
     MyMouseArea {
+        id: business_mouse
         cursorShape: Qt.PointingHandCursor
+        visible: !root.__business_cancel_gate
+        enabled: root.__business_action_allowed()
         anchors.fill: parent
         anchors.margins: g_settings.applyHScale(10)
-        onPressed: send_command(0)
-        onReleased: send_command(1)
+        onPressed: {
+            root.__business_armed =
+                    root.__business_action_allowed();
+            if (root.__business_armed)
+                send_command(0);
+        }
+        onReleased: {
+            var commit = root.__business_armed
+                    && root.__business_action_allowed();
+            root.__business_armed = false;
+            if (commit)
+                send_command(1);
+        }
+        onCanceled: root.__business_armed = false
         function send_command(argment_index) {
+            // 与事件入口分层守卫，避免切态同拍的迟到回调越权写入。
+            if (!root.__business_action_allowed())
+                return;
             var press_argument = argument_model.get(argment_index);
             sys_manager.send_command("example",
                                      cmd_menu.bind_obj,

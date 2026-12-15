@@ -6,6 +6,7 @@ import MyModules 1.0
 
 ResizableRectangle {
     id: root
+    context_menu: menu
     color: "transparent"
     property Item ref: Loader {
         active: false
@@ -19,19 +20,43 @@ ResizableRectangle {
         }
     }
     property string path:  "Button"
+    property bool __business_cancel_gate: false
+    property bool __business_armed: false
+    business_cancel_handler: function() {
+        root.__cancel_pending_business();
+    }
+
+    function __business_action_allowed() {
+        return root.__business_input_enabled
+                && !root.__business_cancel_gate;
+    }
+
+    function __cancel_pending_business() {
+        // 先撤销本次按压资格，再短暂禁用 MouseArea 令其立即释放抓取。
+        // 下一事件循环只恢复取消门；布局态仍由业务输入许可继续禁用。
+        root.__business_armed = false;
+        root.__business_cancel_gate = true;
+        Qt.callLater(function() {
+            root.__business_cancel_gate = false;
+        });
+    }
 
     full_parent_enabled: true
     width: g_settings.applyHScale(80)
     height: g_settings.applyVScale(45)
     readonly property real scaleToOrigin: Math.min(width/g_settings.applyHScale(80), height/g_settings.applyVScale(45))
-    border.width: 0
+    // 根外框只承担移动/缩放：悬浮时显示 1px 边界提示（同 SegmentedButton；本体已沉入不遮根框）
+    border {
+        color: appTheme.lineColor
+        width: hovered?g_settings.applyHScale(1):0
+    }
 
 
     Connections {
         target: mouse
         function onClicked(mouse) {
             if (mouse.button === Qt.RightButton)
-                menu.popup();
+                root.open_context_menu(menu, mouse.x, mouse.y);
         }
     }
 
@@ -91,13 +116,15 @@ ResizableRectangle {
         }
     }
 
+    // 本体沉入根内 4px（同 SegmentedButton 的外/内框间距）：根=移动/缩放功能壳，
+    // 本体自带边框即控件视觉外框
     Rectangle {
         scale: bt_mouse.pressed?0.95:1
         border.color: theme.colorBorder_
         border.width: theme.borderWidth
         opacity: bt_mouse.pressed?0.9:1
         anchors.fill: parent
-        anchors.margins: border.width
+        anchors.margins: g_settings.applyHScale(4)
         color: ((bt_mouse.pressed||bt_mouse.containsMouse)?
                     theme.color2_:
                     theme.color1_)
@@ -118,17 +145,53 @@ ResizableRectangle {
     MyMouseArea {
         id: bt_mouse
         cursorShape: Qt.PointingHandCursor
+        visible: !root.__business_cancel_gate
         enabled: !bound_bt_name.editing
+                 && root.__business_action_allowed()
         anchors {
             fill: parent
             margins: g_settings.applyHScale(12)
         }
         hoverEnabled: !bound_bt_name.editing
 //        propagateComposedEvents: true
-        onPressed: send_command(0)
-        onReleased: send_command(1)
+        property real __drag_x0: 0
+        property real __drag_y0: 0
+        property bool __drag_hinted: false
+        onPressed: {
+            __drag_x0 = mouse.x;
+            __drag_y0 = mouse.y;
+            __drag_hinted = false;
+            root.__business_armed =
+                    root.__business_action_allowed();
+            if (root.__business_armed)
+                send_command(0);
+        }
+        onPositionChanged: {
+            if (!pressed || __drag_hinted)
+                return;
+            if ((Math.abs(mouse.x - __drag_x0) + Math.abs(mouse.y - __drag_y0))
+                    >= g_settings.applyHScale(24)) {
+                __drag_hinted = true;
+                root.notify_run_drag_attempt("widget");
+            }
+        }
+        onReleased: {
+            __drag_hinted = false;
+            var commit = root.__business_armed
+                    && root.__business_action_allowed();
+            root.__business_armed = false;
+            if (commit)
+                send_command(1);
+        }
+        onCanceled: {
+            __drag_hinted = false;
+            root.__business_armed = false;
+        }
         onDoubleClicked: {}
         function send_command(argment_index) {
+            // 发送前二次检查，防止模式切换与 release 回调处于同一事件批次。
+            if (!root.__business_action_allowed())
+                return;
             var press_argument = argument_model.get(argment_index);
             sys_manager.send_command(name_menu.attr.name,
                                      cmd_menu.bind_obj,

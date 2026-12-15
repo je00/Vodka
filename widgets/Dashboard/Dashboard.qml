@@ -12,6 +12,7 @@ import "../Library/Modules"
 
 ResizableRectangle {
     id: root
+    context_menu: menu
     readonly property real real_from_angle: {
         var from_angle = root.from_angle % 360;
         if (from_angle < 0)
@@ -51,11 +52,35 @@ ResizableRectangle {
     property int decimal: 1
     property real font_scale: 1
     property real label_inset: 0.25
+    property bool __ratio_cancel_pulse: false
+    property int __ratio_cancel_generation: 0
+    readonly property bool __ratio_drag_enabled:
+        root.__business_input_enabled && !__ratio_cancel_pulse
     readonly property real scaleToOrigin: (Math.min(gauge.width, gauge.height)/(g_settings.applyHScale(250)))
     readonly property real danger: parseFloat((root.from + (root.to - root.from)*danger_ratio).toFixed(fix_decimal))
     readonly property int fix_decimal: Math.max(6, decimal)
     readonly property real minTickRatioStep: 1.0/(root.tick_count*5);
     //    border.width: g_settings.applyHScale(1)
+
+    business_cancel_handler: function() {
+        root.cancel_ratio_interaction();
+    }
+
+    function cancel_ratio_interaction() {
+        var generation = ++__ratio_cancel_generation;
+        // 实际拖柄退出可见树，立即释放 grab；状态清空后迟到 move/release 为空操作。
+        __ratio_cancel_pulse = true;
+        ratio_rect_mouse.status = null;
+        Qt.callLater(function() {
+            if (generation === root.__ratio_cancel_generation)
+                root.__ratio_cancel_pulse = false;
+        });
+    }
+
+    onDanger_onChanged: {
+        if (!danger_on)
+            cancel_ratio_interaction();
+    }
 
     border.width: (((!hovered
                      &&!main_mouse.containsMouse))?
@@ -204,8 +229,11 @@ ResizableRectangle {
 
             MyMouseArea {
                 id: ratio_rect_mouse
+                visible: root.danger_on && !root.__ratio_cancel_pulse
+                enabled: root.danger_on && root.__ratio_drag_enabled
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                acceptedButtons: Qt.LeftButton
                 property var status
                 anchors.horizontalCenter: danger_ratio_rect.horizontalCenter
                 width: base_handle.width
@@ -224,6 +252,11 @@ ResizableRectangle {
                     }
                 ]
                 onPressed: {
+                    if (!root.danger_on || !root.__ratio_drag_enabled) {
+                        mouse.accepted = false;
+                        status = null;
+                        return;
+                    }
                     status = {
                         mouseY: mouseY,
                         ratio: root.danger_ratio
@@ -231,7 +264,8 @@ ResizableRectangle {
                 }
 
                 onPositionChanged: {
-                    if (!pressed)
+                    if (!root.danger_on || !root.__ratio_drag_enabled
+                            || !pressed || !status)
                         return;
                     var mouse_point = mapToItem(gauge_actual_border, mouseX, mouseY);
                     var center_point = [ gauge_actual_border.width/2, gauge_actual_border.height/2 ]
@@ -254,6 +288,8 @@ ResizableRectangle {
                     var target_danger_ratio = (angle - root.from_angle)/(root.to_angle - root.from_angle);
                     fix_danger(target_danger_ratio);
                 }
+                onReleased: status = null
+                onCanceled: status = null
             }
         }
     }
@@ -490,7 +526,7 @@ ResizableRectangle {
         target: root.mouse
         function onClicked(mouse) {
             if (mouse.button === Qt.RightButton) {
-                menu.popup();
+                root.open_context_menu(menu, mouse.x, mouse.y);
             }
         }
     }

@@ -6,6 +6,7 @@ import "../Library/Modules"
 
 ResizableRectangle {
     id: root
+    context_menu: menu
     color: "transparent"
     property Item ref: Loader {
         active: false
@@ -27,6 +28,10 @@ ResizableRectangle {
     property real to: 1000
     property real step_size: 1
     property bool loading: false
+    business_cancel_handler: function() {
+        slider_inside.cancel_input();
+        root_spinbox.cancel_pending_input();
+    }
     property real scaleToOrigin: Math.min(root.width/g_settings.applyVScale(220), root.height/g_settings.applyVScale(80))
 
     border.color: appTheme.lineColor
@@ -44,7 +49,7 @@ ResizableRectangle {
         target: mouse
         function onClicked(mouse) {
             if (mouse.button === Qt.RightButton)
-                menu.popup();
+                root.open_context_menu(menu, mouse.x, mouse.y);
         }
     }
 
@@ -133,6 +138,7 @@ ResizableRectangle {
     MySlider {
         id: slider_inside
         z: 10
+        input_enabled: root.__business_input_enabled
         color2: value_menu.attr.color
         property real target_value: 500
         height: root.height/6
@@ -159,6 +165,9 @@ ResizableRectangle {
             }
         ]
         function send(index=0, use_force_value=false, force_value=0) {
+            if (!root.__business_input_enabled
+                    || !sys_manager.command_enqueue_allowed)
+                return;
             var send_value;
             if (use_force_value) {
                 send_value = force_value;
@@ -201,7 +210,7 @@ ResizableRectangle {
             }
         }
         onPressedChanged: {
-            if (!pressed) {
+            if (!pressed && root.__business_input_enabled) {
                 send(1);
             }
         }
@@ -237,6 +246,7 @@ ResizableRectangle {
         }
         MySpinBox {
             id: root_spinbox
+            operation_enabled: root.__business_input_enabled
             input_finished_dalay: 200
             anchors {
                 verticalCenter: parent.verticalCenter

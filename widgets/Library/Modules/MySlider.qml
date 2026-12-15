@@ -13,6 +13,11 @@ Slider {
     pressed: slider_mouse.pressed /*|| keys_pressed*/
     property color color1: appTheme.lineColor
     property color color2: appTheme.mainColor
+    property bool input_enabled: true
+    property bool __cancel_input_pulse: false
+    property int __cancel_input_generation: 0
+    readonly property bool __input_surface_visible:
+        input_enabled && !__cancel_input_pulse
     property real mouseValue:
     {
         return Math.max(from,
@@ -37,6 +42,23 @@ Slider {
     rightPadding: handle.width/2
     topPadding: 0
     bottomPadding: 0
+
+    function cancel_input() {
+        var generation = ++__cancel_input_generation;
+        // MouseArea 退出可见树会显式释放当前 grab；数值保持不变。
+        __cancel_input_pulse = true;
+        root.focus = false;
+        Qt.callLater(function() {
+            if (generation === root.__cancel_input_generation)
+                root.__cancel_input_pulse = false;
+        });
+    }
+
+    onInput_enabledChanged: {
+        if (!input_enabled)
+            cancel_input();
+    }
+
     background: Rectangle {
         x: root.leftPadding
         y: root.topPadding + root.height / 2 - height / 2
@@ -89,15 +111,20 @@ Slider {
     }
     MyMouseArea {
         id: slider_mouse
+        visible: root.__input_surface_visible
         hoverEnabled: true
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onPositionChanged: {
-            if (pressed) {
+            if (root.__input_surface_visible && pressed) {
                 root.value = mouseValue
             }
         }
         onWheel: {
+            if (!root.__input_surface_visible) {
+                wheel.accepted = true;
+                return;
+            }
             if (wheel.angleDelta.y > 0)
                 increase();
             else
@@ -111,12 +138,17 @@ Slider {
     }
 
     onPressedChanged: {
-        if (pressed) {
+        if (root.__input_surface_visible && pressed) {
             root.value = mouseValue;
         }
     }
 
+    Keys.enabled: root.__input_surface_visible
     Keys.onPressed: {
+        if (!root.__input_surface_visible) {
+            event.accepted = true;
+            return;
+        }
         switch (event.key) {
         case Qt.Key_Left:
             decrease();

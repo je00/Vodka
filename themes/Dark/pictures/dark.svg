@@ -1,57 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Generator: Adobe Illustrator 16.0.0, SVG Export Plug-In . SVG Version: 6.00 Build 0)  -->
-<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg version="1.1" id="图层_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
-	 width="560px" height="560px" viewBox="3.465 3.465 560 560" enable-background="new 3.465 3.465 560 560" xml:space="preserve">
-<g>
-	
-		<linearGradient id="SVGID_1_" gradientUnits="userSpaceOnUse" x1="511.9705" y1="-454.6797" x2="721.2722" y2="-454.6797" gradientTransform="matrix(1 0 0 1 -508.5059 544.6846)">
-		<stop  offset="0" style="stop-color:#11E6F0"/>
-		<stop  offset="0.4303" style="stop-color:#00CBD6"/>
-		<stop  offset="0.7818" style="stop-color:#00B1BB"/>
-		<stop  offset="0.897" style="stop-color:#00C0CD"/>
-		<stop  offset="1" style="stop-color:#03CDCD"/>
-	</linearGradient>
-	<polygon fill="url(#SVGID_1_)" points="170.324,55.47 3.465,55.47 45.901,124.54 212.766,124.54 	"/>
-	
-		<linearGradient id="SVGID_2_" gradientUnits="userSpaceOnUse" x1="717.863" y1="15.1826" x2="1084.5968" y2="-561.2708" gradientTransform="matrix(1 0 0 1 -508.5059 544.6846)">
-		<stop  offset="0" style="stop-color:#11E6F0"/>
-		<stop  offset="0.4303" style="stop-color:#00CBD6"/>
-		<stop  offset="0.7818" style="stop-color:#00B1BB"/>
-		<stop  offset="0.897" style="stop-color:#00C0CD"/>
-		<stop  offset="1" style="stop-color:#03CDCD"/>
-	</linearGradient>
-	<polygon fill="url(#SVGID_2_)" points="442.958,124.54 412.348,174.35 364.817,251.715 327.855,311.991 281.445,387.569 
-		244.426,447.833 283.502,511.46 320.523,451.2 366.935,375.606 403.881,315.34 451.42,237.961 521.094,124.54 	"/>
-	
-		<linearGradient id="SVGID_3_" gradientUnits="userSpaceOnUse" x1="678.8298" y1="-397.8965" x2="827.9587" y2="-397.8965" gradientTransform="matrix(1 0 0 1 -508.5059 544.6846)">
-		<stop  offset="0" style="stop-color:#11E6F0"/>
-		<stop  offset="0.4303" style="stop-color:#00CBD6"/>
-		<stop  offset="0.7818" style="stop-color:#00B1BB"/>
-		<stop  offset="0.897" style="stop-color:#00C0CD"/>
-		<stop  offset="1" style="stop-color:#03CDCD"/>
-	</linearGradient>
-	<polygon fill="url(#SVGID_3_)" points="286.739,124.54 244.295,55.47 170.324,55.47 212.766,124.54 282.502,238.106 
-		319.453,177.84 	"/>
-	
-		<linearGradient id="SVGID_4_" gradientUnits="userSpaceOnUse" x1="439.5027" y1="-169.7524" x2="762.5889" y2="-303.6322" gradientTransform="matrix(1 0 0 1 -508.5059 544.6846)">
-		<stop  offset="0" style="stop-color:#11E6F0"/>
-		<stop  offset="0.4303" style="stop-color:#00CBD6"/>
-		<stop  offset="0.7818" style="stop-color:#00B1BB"/>
-		<stop  offset="0.897" style="stop-color:#00C0CD"/>
-		<stop  offset="1" style="stop-color:#03CDCD"/>
-	</linearGradient>
-	<polygon fill="url(#SVGID_4_)" points="236.105,313.694 119.948,124.54 45.901,124.54 199.082,373.964 244.426,447.833 
-		281.445,387.569 	"/>
-	
-		<linearGradient id="SVGID_5_" gradientUnits="userSpaceOnUse" x1="847.8728" y1="-454.6797" x2="1071.9705" y2="-454.6797" gradientTransform="matrix(1 0 0 1 -508.5059 544.6846)">
-		<stop  offset="0" style="stop-color:#11E6F0"/>
-		<stop  offset="0.4303" style="stop-color:#00CBD6"/>
-		<stop  offset="0.7818" style="stop-color:#00B1BB"/>
-		<stop  offset="0.897" style="stop-color:#00C0CD"/>
-		<stop  offset="1" style="stop-color:#03CDCD"/>
-	</linearGradient>
-	<polygon fill="url(#SVGID_5_)" points="394.625,55.47 339.367,55.47 366.996,100.462 381.737,124.54 521.094,124.54 563.465,55.47 
-			"/>
-</g>
+<!-- 主题水印：统一内角微圆 V 轮廓（同 wave/content/vofa+.svg），外接框与旧版折面 V 一致 -->
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" width="560px" height="560px" viewBox="3.465 3.465 560 560">
+  <defs>
+    <linearGradient id="theme_v" gradientUnits="userSpaceOnUse" x1="3.465" y1="55.47" x2="563.465" y2="511.46">
+    <stop offset="0" stop-color="#11E6F0"/>
+    <stop offset="0.43" stop-color="#00CBD6"/>
+    <stop offset="0.78" stop-color="#00B1BB"/>
+    <stop offset="1" stop-color="#03CDCD"/>
+    </linearGradient>
+  </defs>
+  <path transform="translate(-2.2398,-2.2233) scale(2.01584)" fill="url(#theme_v)" fill-rule="evenodd" d="M2.83,28.64 L2.91,28.78 L23.87,62.89 L99.86,186.63 L121.57,222.01 L122.36,223.28 L141.65,254.69 L141.75,254.84 L141.84,254.69 L160.11,224.95 L183.13,187.46 L201.47,157.55 L225.06,119.16 L258.91,64.05 L259.62,62.89 L280.54,28.78 L280.63,28.64 L280.46,28.62 L169.65,28.62 L169.47,28.64 L169.56,28.78 L183.17,50.94 L183.17,50.94 L190.39,62.73 L190.49,62.88 L190.67,62.89 L207.71,62.89 L208.42,62.93 L209.12,63.02 L209.81,63.20 L210.48,63.43 L211.12,63.72 L211.73,64.08 L212.30,64.49 L212.83,64.97 L213.32,65.49 L213.75,66.05 L214.13,66.65 L214.44,67.29 L214.69,67.95 L214.89,68.64 L215.00,69.32 L215.06,70.03 L215.05,70.74 L214.96,71.44 L214.82,72.14 L214.60,72.81 L214.31,73.46 L213.97,74.09 L205.66,87.60 L182.09,125.98 L163.75,155.89 L146.99,183.18 L146.59,183.77 L146.14,184.32 L145.62,184.83 L145.07,185.27 L144.47,185.66 L143.85,185.99 L143.18,186.27 L142.50,186.47 L141.80,186.61 L141.09,186.68 L140.38,186.68 L139.67,186.61 L138.97,186.47 L138.28,186.26 L137.62,185.99 L136.98,185.66 L136.40,185.27 L135.83,184.81 L135.33,184.32 L134.87,183.77 L134.47,183.18 L118.24,156.73 L67.48,74.09 L67.14,73.46 L66.86,72.81 L66.65,72.14 L66.49,71.44 L66.42,70.74 L66.41,70.03 L66.45,69.32 L66.58,68.62 L66.76,67.95 L67.02,67.29 L67.34,66.65 L67.70,66.05 L68.15,65.49 L68.62,64.97 L69.15,64.49 L69.73,64.08 L70.34,63.72 L70.99,63.43 L71.65,63.20 L72.34,63.02 L73.05,62.93 L73.74,62.89 L102.55,62.89 L103.29,62.93 L104.03,63.04 L104.76,63.23 L105.46,63.49 L106.14,63.82 L106.77,64.23 L107.36,64.68 L107.90,65.21 L108.39,65.77 L108.81,66.39 L141.16,119.07 L141.26,119.21 L141.35,119.07 L159.49,89.49 L159.58,89.34 L159.49,89.18 L143.36,62.89 L122.39,28.78 L122.30,28.64 L122.11,28.62 L2.99,28.62 L2.83,28.64 Z"/>
 </svg>

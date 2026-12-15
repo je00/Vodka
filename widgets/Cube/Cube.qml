@@ -12,6 +12,7 @@ import "./"
 
 ResizableRectangle {
     id: root
+    context_menu: main_menu
     property string path: "Cube"
     property Item ref: Loader {
         active: false
@@ -36,15 +37,10 @@ ResizableRectangle {
         }
     }
 
-    tips_text: main_mouse.containsMouse?
-                   qsTr("双击:") + (pos_offset_menu.checked?
-                                      qsTr("隐藏位姿偏置设置"):
-                                      qsTr("弹出位姿偏置设置")) + "\n"
-                   + ("右键:弹出设置菜单"):
-                   qsTr("双击:") + (full_screen?
-                                      qsTr("向下还原"):
-                                      qsTr("全屏显示")) + "\n"
-                   + qsTr("右键:弹出设置菜单")
+    tips_text: qsTr("双击:%1\n右键:弹出设置菜单").arg(
+                   main_mouse.containsMouse
+                   ? (pos_offset_menu.checked ? qsTr("隐藏位姿偏置设置") : qsTr("弹出位姿偏置设置"))
+                   : (full_screen ? qsTr("向下还原") : qsTr("全屏显示")))
     tips_visible: main_mouse.containsMouse
 
     border.width: (((theme.hideBorder
@@ -97,6 +93,36 @@ ResizableRectangle {
                                         0,
                                         0)
     property var parent_container
+    property bool __business_cancel_gate: false
+    property int __business_cancel_generation: 0
+    business_cancel_handler: function() {
+        root.__cancel_business_interaction();
+    }
+
+    function __business_action_allowed() {
+        return root.__business_input_enabled
+                && !root.__business_cancel_gate;
+    }
+
+    function __clear_business_interaction() {
+        main_mouse.start_x = -999;
+        main_mouse.start_y = -999;
+        main_mouse.start_rotation = root_transform.rotation;
+        main_mouse.containsMouse = false;
+        main_mouse.focus = false;
+        root.focus = false;
+    }
+
+    function __cancel_business_interaction() {
+        var generation = ++root.__business_cancel_generation;
+        root.__business_cancel_gate = true;
+        root.__clear_business_interaction();
+        Qt.callLater(function() {
+            if (generation !== root.__business_cancel_generation)
+                return;
+            root.__business_cancel_gate = false;
+        });
+    }
 
     Component.onDestruction: {
         root.enabled = false;
@@ -175,8 +201,7 @@ ResizableRectangle {
         MyMenuItem {
             id: mode_menu
             text: quaternion_mode?qsTr("四元数模式"):qsTr("欧拉角模式")
-            tips_text: (qsTr("点击可切换为") + ": " +
-                        (quaternion_mode?qsTr("欧拉角模式"):qsTr("四元数模式")))
+            tips_text: qsTr("点击可切换为: %1").arg(quaternion_mode ? qsTr("欧拉角模式") : qsTr("四元数模式"))
             onTriggered: {
                 quaternion_mode = !quaternion_mode;
                 update_cube_rotate();
@@ -190,8 +215,7 @@ ResizableRectangle {
             id: unit_menu
             visible: !quaternion_mode
             text: angle_or_radian?qsTr("单位:角度"):qsTr("单位:弧度")
-            tips_text: (qsTr("点击可切换单位为") +
-                        (angle_or_radian?qsTr("弧度"):qsTr("角度")))
+            tips_text: qsTr("点击可切换单位为%1").arg(angle_or_radian ? qsTr("弧度") : qsTr("角度"))
             onTriggered: {
                 angle_or_radian = !angle_or_radian;
                 update_cube_rotate();
@@ -792,6 +816,8 @@ ResizableRectangle {
     MyMouseArea {
         id: main_mouse
         acceptedButtons: Qt.RightButton | Qt.LeftButton
+        visible: !root.__business_cancel_gate
+        enabled: root.__business_action_allowed()
         anchors.fill: scene3d
         hoverEnabled: true
         property int start_x: -999
@@ -799,18 +825,24 @@ ResizableRectangle {
         property quaternion start_rotation
 
         onClicked: {
+            if (!root.__business_action_allowed())
+                return;
             if (mouse.button === Qt.RightButton) {
-                main_menu.popup();
+                root.open_context_menu(main_menu, mouse.x, mouse.y);
             }
         }
 
         onDoubleClicked: {
+            if (!root.__business_action_allowed())
+                return;
             if (mouse.button === Qt.LeftButton) {
                 pos_offset_menu.checked = !pos_offset_menu.checked;
             }
         }
 
         onWheel: {
+            if (!root.__business_action_allowed())
+                return;
             var scale = root.scale;
             if (wheel.angleDelta.y > 0) {
                 scale *= 1.1;
@@ -822,6 +854,8 @@ ResizableRectangle {
             root.scale = scale;
         }
         onPressed: {
+            if (!root.__business_action_allowed())
+                return;
             start_x = mouseX;
             start_y = mouseY;
 
@@ -830,7 +864,7 @@ ResizableRectangle {
         }
 
         onPositionChanged: {
-            if (!pressed)
+            if (!pressed || !root.__business_action_allowed())
                 return;
             var y_gap = start_y - mouseY;
             var effect_size = Math.min(parent.height, parent.width);
@@ -863,6 +897,8 @@ ResizableRectangle {
             start_y = mouseY;
             start_rotation = root_transform.rotation;
         }
+        onReleased: root.__clear_business_interaction()
+        onCanceled: root.__clear_business_interaction()
     }
 
     ListView {
@@ -907,11 +943,7 @@ ResizableRectangle {
             width: angle_offset_rect.width/3
             anchors.verticalCenter: parent.verticalCenter
             stepSize: 15
-            tips_text: QT_TR_NOOP("角度偏置 ") +
-                       ((model.index === 0)?
-                            "X":(model.index===1)?
-                                "Y":"Z") + "\n" +
-                       qsTr("直接输入或鼠标滚轮设置")
+            tips_text: qsTr("角度偏置 %1\n直接输入或鼠标滚轮设置").arg("XYZ"[model.index])
             Component.onCompleted: {
                 switch (model.index) {
                 case 0:
@@ -984,11 +1016,7 @@ ResizableRectangle {
             auto_size: false
             width: position_offset_rect.width/3
             anchors.verticalCenter: parent.verticalCenter
-            tips_text: qsTr("位置偏置 ") +
-                       ((model.index === 0)?
-                            "X":(model.index===1)?
-                                "Y":"Z") + "\n" +
-                       qsTr("直接输入或鼠标滚轮设置")
+            tips_text: qsTr("位置偏置 %1\n直接输入或鼠标滚轮设置").arg("XYZ"[model.index])
             Component.onCompleted: {
                 switch (model.index) {
                 case 0:

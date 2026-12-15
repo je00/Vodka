@@ -71,8 +71,14 @@ import MyModules 1.0
 Control {
     id: dial
 
-    activeFocusOnTab: true
+    activeFocusOnTab: input_enabled
 //    style: Settings.styleComponent(Settings.style, "DialStyle.qml", dial)
+
+    property bool input_enabled: true
+    property bool __cancel_input_pulse: false
+    property int __cancel_input_generation: 0
+    readonly property bool __input_surface_visible:
+        input_enabled && !__cancel_input_pulse
 
     /*!
         \qmlproperty real Dial::value
@@ -172,11 +178,44 @@ Control {
     */
     property bool tickmarksVisible: true
 
-    Keys.onLeftPressed: value -= stepSize
-    Keys.onDownPressed: value -= stepSize
-    Keys.onRightPressed: value += stepSize
-    Keys.onUpPressed: value += stepSize
+    function cancel_input() {
+        var generation = ++__cancel_input_generation;
+        // 可见性脉冲让实际 MouseArea 退出命中树，立即释放当前抓取。
+        __cancel_input_pulse = true;
+        dial.focus = false;
+        Qt.callLater(function() {
+            if (generation === dial.__cancel_input_generation)
+                dial.__cancel_input_pulse = false;
+        });
+    }
+
+    onInput_enabledChanged: {
+        if (!input_enabled)
+            cancel_input();
+    }
+
+    Keys.enabled: dial.__input_surface_visible
+    Keys.onLeftPressed: {
+        if (dial.__input_surface_visible)
+            value -= stepSize;
+    }
+    Keys.onDownPressed: {
+        if (dial.__input_surface_visible)
+            value -= stepSize;
+    }
+    Keys.onRightPressed: {
+        if (dial.__input_surface_visible)
+            value += stepSize;
+    }
+    Keys.onUpPressed: {
+        if (dial.__input_surface_visible)
+            value += stepSize;
+    }
     Keys.onPressed: {
+        if (!dial.__input_surface_visible) {
+            event.accepted = true;
+            return;
+        }
         if (event.key === Qt.Key_Home) {
             value = minimumValue;
             event.accepted = true;
@@ -204,11 +243,14 @@ Control {
 
     MyMouseArea {
         id: mouseArea
+        visible: dial.__input_surface_visible
         hoverEnabled: true
         parent: __panel.background.parent
         anchors.fill: parent
 
         onPositionChanged: {
+            if (!dial.__input_surface_visible)
+                return;
             mouse_range.value = valueFromPoint(mouseX, mouseY);
             if (pressed) {
                 var targetValue = valueFromPoint(mouseX, mouseY);
@@ -221,6 +263,10 @@ Control {
             }
         }
         onPressed: {
+            if (!dial.__input_surface_visible) {
+                mouse.accepted = true;
+                return;
+            }
             if (!__style.__dragToSet)
                 value = valueFromPoint(mouseX, mouseY);
 

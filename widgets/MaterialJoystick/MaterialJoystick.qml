@@ -4,9 +4,11 @@
 //import QtQuick.Layouts 1.12
 import MyModules 1.0
 import "../Library/Material"
+import "../Library/Modules"
 
 ResizableRectangle {
     id: root
+    context_menu: menu
     color: "transparent"
     property Item ref: Loader {
         active: false
@@ -28,7 +30,12 @@ ResizableRectangle {
     property alias boundEnabled: slider_inside.boundEnabled
 
     property bool loading: false
-    property real scaleToOrigin: Math.min(root.width/g_settings.applyVScale(120), root.height/g_settings.applyVScale(120))
+    business_cancel_handler: function() {
+        slider_inside.cancel_input();
+    }
+    property real scaleToOrigin: Math.min(root.width/g_settings.applyHScale(120), root.height/g_settings.applyVScale(120))
+    // 文本与摇杆的净距；手柄满偏越出圆环半个手柄(圆径/8)，文字侧还需附加净空
+    readonly property real text_gap: g_settings.applyHScale(4)
     property bool hideValue: false
     border.width: ((hovered)?
                        g_settings.applyHScale(1):0)
@@ -40,30 +47,42 @@ ResizableRectangle {
         target: mouse
         function onClicked(mouse) {
             if (mouse.button === Qt.RightButton)
-                menu.popup();
+                root.open_context_menu(menu, mouse.x, mouse.y);
         }
     }
 
     Item {
         id: theme
 
-        property bool colorBtFollow: true
-        property bool colorBorderFollow: true
+        // 三态+守卫逻辑下沉共享基建 ThemeColor；对外属性名与持久化格式不变
+        property alias colorBtFollow: c_bt.follow
+        property alias colorBorderFollow: c_border.follow
 
-        property color colorBt: appTheme.mainColor
-        property color colorBorder: appTheme.mainColor
+        property alias colorBt: c_bt.custom
+        property alias colorBorder: c_border.custom
 
-        property color colorBt_: {
-            if (colorBtFollow)
-                appTheme.mainColor
-            else
-                colorBt
+        property alias colorBt_: c_bt.effective
+        property alias colorBorder_: c_border.effective
+
+        // ThemeMenu 入口色块分半"所选|实显"的 raw 侧
+        property alias colorBtRaw: c_bt.raw
+        property alias colorBorderRaw: c_border.raw
+        // 值文字复用环色但属信息性消费点：恒钳出口
+        property alias colorBorderGuarded: c_border.guarded
+
+        property ThemeColor c_bt_: ThemeColor {
+            id: c_bt
+            follow: true; followCh: false
+            custom: appTheme.mainColor
+            themeColor: appTheme.mainColor
+            guard_on: false   // 手柄面=操作对象
         }
-        property color colorBorder_: {
-            if (colorBorderFollow) {
-                appTheme.mainColor
-            } else
-                colorBorder
+        property ThemeColor c_border_: ThemeColor {
+            id: c_border
+            follow: true; followCh: false
+            custom: appTheme.mainColor
+            themeColor: appTheme.mainColor
+            guard_on: false   // 外环=装饰边界
         }
 
         property var ctx
@@ -106,6 +125,7 @@ ResizableRectangle {
 
         Joystick {
             id: slider_inside
+            input_enabled: root.__business_input_enabled
             readonly property int stepSizeString: ""+stepSize
             //        snapMode: Dial.SnapAlways
             color: theme.colorBorder_
@@ -114,21 +134,27 @@ ResizableRectangle {
 
             y: {
                 var result = (parent.height - height)/2;
+                var clearance = height/8;
                 if (value_text.visible)
-                    result += value_text.height/2;
+                    result += (value_text.height + root.text_gap + clearance)/2;
                 if (name_text.visible)
-                    result -= name_text.height/2;
+                    result -= (name_text.height + root.text_gap + clearance)/2;
                 return result;
             }
 
             width: height
             height: {
                 var result =  parent.height
-                if (value_text.visible)
-                    result -= value_text.height;
-                if (name_text.visible)
-                    result -= name_text.height;
-                result = Math.min(parent.width, result);
+                var clearance_sides = 0;
+                if (value_text.visible) {
+                    result -= value_text.height + root.text_gap;
+                    clearance_sides++;
+                }
+                if (name_text.visible) {
+                    result -= name_text.height + root.text_gap;
+                    clearance_sides++;
+                }
+                result = Math.min(parent.width, result/(1 + clearance_sides/8));
                 return result;
             }
 
@@ -136,6 +162,9 @@ ResizableRectangle {
             to: root.to
             stepSize: root.step_size
             function send(index=0) {
+                if (!root.__business_input_enabled
+                        || !sys_manager.command_enqueue_allowed)
+                    return;
                 var send_value;
                 var xvalue_string = slider_inside.xValue.toFixed(stepDecimals)
                 var yvalue_string = slider_inside.yValue.toFixed(stepDecimals)
@@ -162,7 +191,7 @@ ResizableRectangle {
             }
 
             onPressedChanged: {
-                if (!pressed) {
+                if (!pressed && root.__business_input_enabled) {
                     send(1);
                 }
             }
@@ -170,16 +199,18 @@ ResizableRectangle {
         MyText {
             id: value_text
             visible: !hideValue
-            color: theme.colorBorder
+            color: theme.colorBorderGuarded   // 文字=信息性消费点，恒钳（环本体保持 effective）
             // visible: value_menu.attr.visible
             //                && (slider_inside.pressed || slider_inside.hovered)
             //            visible: false
-            text: slider_inside.xValue + "," + slider_inside.yValue
+            text: slider_inside.xValue.toFixed(slider_inside.stepDecimals)
+                  + ", " + slider_inside.yValue.toFixed(slider_inside.stepDecimals)
             enabled: !sys_manager.lock
             font.family: g_settings.fontFamilyNumber
             font.pixelSize: g_settings.fontPixelSizeNormal * scaleToOrigin
             anchors {
                 bottom: slider_inside.top
+                bottomMargin: root.text_gap + slider_inside.height/8
                 horizontalCenter: parent.horizontalCenter
             }
         }
@@ -190,6 +221,7 @@ ResizableRectangle {
             z: 10
             anchors {
                 top: slider_inside.bottom
+                topMargin: root.text_gap + slider_inside.height/8
                 horizontalCenter: parent.horizontalCenter
             }
 
@@ -436,6 +468,8 @@ ResizableRectangle {
                     title: model.text
                     color_mark_on: true
                     indicator_color: theme[model.parameter+"_"]
+                    // 分半"所选|实显"：守卫调整过才分半（raw==实显时基建自动单色）
+                    indicator_raw_color: theme[model.parameter+"Raw"]
                     MyMenuItem {
                         text: qsTr("自定义")
                         text_center: true
@@ -443,8 +477,11 @@ ResizableRectangle {
                         //                    selected: sys_manager.color_dialog.target_obj === this
                         selected: (sys_manager.color_dialog.parameter ===
                                    model.parameter)
-                        indicator_color: color_.length>0?
-                                             color_:appTheme.lineColor
+                        // 选中(自定义生效)时显示生效色并分半"所选|实显"；未选中=候选保真单色
+                        indicator_color: checked?
+                                             theme[model.parameter+"_"]:
+                                             (color_.length>0? color_:appTheme.lineColor)
+                        indicator_raw_color: checked? theme[model.parameter]: undefined
                         tips_text: checked?
                                        qsTr("已选中，再点击可修改颜色"):
                                        qsTr("点击可选中自定义颜色，再点击可修改颜色")

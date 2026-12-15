@@ -63,7 +63,8 @@ CircularButtonStyle {
     /*!
         The \l DelayButton that this style is attached to.
     */
-    readonly property DelayButton control: __control
+    // 接受项目内可取消的 BusinessDelayButton；其公开接口与 DelayButton 一致。
+    readonly property var control: __control
 
     /*!
         The gradient of the progress bar around the button.

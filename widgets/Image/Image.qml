@@ -1,31 +1,36 @@
 ﻿import QtQuick 2.12
+import QtQuick.Window 2.12
 import MyModules 1.0
 
 import "./effects"
 
 ResizableRectangle {
     id: root
+    context_menu: menu
+    // 默认 1:1，配合方形占位图与常见相机帧的缓存显示
     width: g_settings.applyHScale(220)
-    height: g_settings.applyHScale(180)
+    height: g_settings.applyHScale(220)
     border.width: ((is_hide_border&&!hovered)?0:g_settings.applyHScale(1))
     property string path:  "Image"
     property string title: "Image"
     property string current_directory: ""   // set by system
     property int img_index: -1
-    property bool is_hide_name: false
+    // 当前通道是否已有真实图像；false = 占位（等待数据）状态，走科技感覆盖层
+    property bool img_valid: false
+    property bool is_hide_name: true
     property bool is_hide_border: true
     property bool is_show_effect_setting: true
     property string effect_file: effect_loader.file_name
     property var parameters: []
     property var parent_container
-    property real scaleToOrigin: Math.min(root.width/g_settings.applyHScale(220), root.height/g_settings.applyVScale(180))
+    property real scaleToOrigin: Math.min(root.width/g_settings.applyHScale(220), root.height/g_settings.applyHScale(220))
     color: "transparent"
 
     Connections {
         target: mouse
         function onClicked(mouse) {
             if (mouse.button === Qt.RightButton)
-                menu.popup();
+                root.open_context_menu(menu, mouse.x, mouse.y);
         }
     }
 
@@ -68,18 +73,22 @@ ResizableRectangle {
                 }
             }
 
-            border.width: 1
-            color: "red"
-            property bool heightLager: image.sourceSize.height > image.sourceSize.width
+            // 占位图自带边框，真实图像才描 1px 细框
+            border.width: root.img_valid ? 1 : 0
+            color: "transparent"
+            // 有效宽高比来源：占位（svg 方形）恒 1:1；真实图像取 sourceSize（加载间隙防 0/0）
+            property real srcW: (root.img_valid && image.sourceSize.width > 0) ? image.sourceSize.width : 1
+            property real srcH: (root.img_valid && image.sourceSize.height > 0) ? image.sourceSize.height : 1
+            property bool heightLager: srcH > srcW
             width: {
                 var real_parent_height = parent.height;
                 if (!is_hide_name)
                     real_parent_height = parent.height - title_input.height;
 
                 if (heightLager) {
-                    height * image.sourceSize.width / image.sourceSize.height
+                    height * srcW / srcH
                 } else {
-                    Math.min(parent.width, (real_parent_height * image.sourceSize.width / image.sourceSize.height))
+                    Math.min(parent.width, (real_parent_height * srcW / srcH))
                 }
             }
             height: {
@@ -88,9 +97,9 @@ ResizableRectangle {
                     real_parent_height = parent.height - title_input.height;
 
                 if (heightLager) {
-                    Math.min(real_parent_height, (parent.width * image.sourceSize.height / image.sourceSize.width))
+                    Math.min(real_parent_height, (parent.width * srcH / srcW))
                 } else {
-                    width * image.sourceSize.height / image.sourceSize.width
+                    width * srcH / srcW
                 }
             }
 
@@ -106,8 +115,96 @@ ResizableRectangle {
                 id: image
                 anchors.fill: parent
                 cache: false
-                source: "image://data/" + img_index
+                source: ""   // 只在有真实图像时由 refresh() 填入，占位由下方 svg 呈现
                 fillMode: Image.PreserveAspectFit
+            }
+
+            // 占位图：矢量 svg 按显示尺寸×DPR 栅格化，任意大小都不糊。
+            // svg 四周约 11% 是透明留白，放大 1.26 倍吃掉留白让卡片占满绘制区
+            Image {
+                id: placeholder_img
+                anchors.centerIn: parent
+                width: parent.width * 1.26
+                height: parent.height * 1.26
+                visible: !root.img_valid
+                source: "./place_holder.svg"
+                fillMode: Image.PreserveAspectFit
+                // 单维 sourceSize：保持 svg 纵横比，另一维自动跟随
+                sourceSize.width: Math.max(1, Math.ceil(width * Screen.devicePixelRatio))
+            }
+
+            // 占位状态覆盖层：扫描线动效，配合占位图营造科技感
+            // z 抬高保证盖在后加入的特效 item 之上
+            Item {
+                id: placeholder_overlay
+                anchors.fill: placeholder_img
+                visible: !root.img_valid
+                z: 10
+                // 与 place_holder_img.png 的蓝紫斜线同色系
+                readonly property color holoBlue: "#4C9AFF"
+                readonly property color holoPurple: "#8B5CF6"
+
+                // 扫描范围收进占位图的内层浅色面板，不出圆角框。
+                // 只在已指定通道、等待数据时扫描（动效=系统在工作）；
+                // 未指定通道是静态空状态，不做虚假的活动暗示
+                Item {
+                    id: scan_area
+                    anchors.fill: parent
+                    anchors.margins: Math.round(Math.min(parent.width, parent.height) * 0.14)
+                    visible: root.img_index >= 0
+                    clip: true
+
+                    Item {
+                        id: scan_group
+                        width: parent.width
+                        height: Math.max(g_settings.applyVScale(20), scan_area.height * 0.16)
+                        // 归一化扫描进度：0=完全在顶部外、1=完全滑出底部，缩放控件时范围实时跟随
+                        property real scan_t: 0
+                        y: -height + scan_t * (scan_area.height + height)
+
+                        Rectangle { // 扫过的余晖
+                            anchors {
+                                left: parent.left
+                                right: parent.right
+                                top: parent.top
+                                bottom: scan_line.top
+                            }
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: "transparent" }
+                                GradientStop { position: 1.0; color: Qt.rgba(0.30, 0.60, 1.0, 0.08) }
+                            }
+                        }
+                        Rectangle { // 扫描亮线
+                            id: scan_line
+                            anchors {
+                                left: parent.left
+                                right: parent.right
+                                bottom: parent.bottom
+                            }
+                            height: Math.max(2, g_settings.applyVScale(2))
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0;  color: "transparent" }
+                                GradientStop { position: 0.35; color: placeholder_overlay.holoBlue }
+                                GradientStop { position: 0.65; color: placeholder_overlay.holoPurple }
+                                GradientStop { position: 1.0;  color: "transparent" }
+                            }
+                        }
+
+                        // 每趟扫描之间停一拍，动效更克制
+                        SequentialAnimation on scan_t {
+                            running: placeholder_overlay.visible && scan_area.visible
+                            loops: Animation.Infinite
+                            NumberAnimation {
+                                from: 0
+                                to: 1
+                                duration: 2600
+                                easing.type: Easing.InOutSine
+                            }
+                            PauseAnimation { duration: 900 }
+                        }
+                    }
+                }
             }
         }
 
@@ -306,27 +403,56 @@ ResizableRectangle {
 
     Component.onCompleted: {
         menu.update_ch_menu();
+        update_img_valid();
     }
 
     onCurrent_directoryChanged: menu.update_effect_menu();
 
+    // 真实图像首次到达时轻微放大淡入
+    onImg_validChanged: {
+        if (img_valid)
+            image_appear_anim.restart();
+    }
+
+    ParallelAnimation {
+        id: image_appear_anim
+        NumberAnimation {
+            target: image_border
+            property: "opacity"
+            from: 0.0; to: 1.0
+            duration: 280
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: image_border
+            property: "scale"
+            from: 0.965; to: 1.0
+            duration: 280
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    function update_img_valid() {
+        if (img_index < 0) {
+            img_valid = false;
+            return;
+        }
+        // 兼容不提供 image_valid 的宿主：退化为始终按有效处理（保持旧观感）
+        img_valid = (typeof sys_manager.image_valid === "function")
+                    ? sys_manager.image_valid(img_index) : true;
+    }
 
     function refresh(force=false) {
-        if (force) {
-            image.source = "";
-            image.source = "image://data/" + img_index;
+        update_img_valid();
+        // 占位状态由 place_holder.svg 呈现，不向 provider 发无效请求
+        if (!img_valid) {
+            if (image.source != "")
+                image.source = "";
             return;
         }
 
-        if (img_index < 0)
-            return;
-
-        //        console.log(image_tick, sys_manager.image_tick);
-        //        if (image_tick !== sys_manager.image_tick) {
-        //            image_tick = sys_manager.image_tick;
         image.source = "";
         image.source = "image://data/" + img_index;
-        //        }
     }
 
 
@@ -366,5 +492,6 @@ ResizableRectangle {
         for (var i = 0; i < root.parameters.length; i++) {
             effect_loader.item.parameters.get(i).value = root.parameters[i];
         }
+        update_img_valid();
     }
 }

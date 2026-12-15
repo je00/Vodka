@@ -4,9 +4,11 @@ import QtQuick.Extras 1.4
 //import QtQuick.Layouts 1.12
 import MyModules 1.0
 import "../Library/Extras"
+import "../Library/Modules"
 
 ResizableRectangle {
     id: root
+    context_menu: menu
     color: "transparent"
     property Item ref: Loader {
         active: false
@@ -28,7 +30,12 @@ ResizableRectangle {
     property real to: 1000
     property real step_size: 1
     property bool loading: false
-    readonly property real scaleToOrigin: Math.min(width/g_settings.applyHScale(120), height/g_settings.applyHScale(150))
+    business_cancel_handler: function() {
+        slider_inside.cancel_input();
+    }
+    readonly property real scaleToOrigin: Math.min(width/g_settings.applyHScale(120), height/g_settings.applyHScale(160))
+    // 文本与拨盘的净距，凑齐字体行框残留后视觉约 6~8px
+    readonly property real text_gap: g_settings.applyHScale(4)
 
     border.width: ((hovered)?
                        g_settings.applyHScale(1):0)
@@ -39,58 +46,58 @@ ResizableRectangle {
         target: mouse
         function onClicked(mouse) {
             if (mouse.button === Qt.RightButton)
-                menu.popup();
+                root.open_context_menu(menu, mouse.x, mouse.y);
         }
     }
 
     Item {
         id: theme
 
-        property bool colorBtFollow: true
-        property bool colorBorderFollow: true
-        property bool colorTextFollow: false
+        // 三态+守卫逻辑下沉共享基建 ThemeColor；对外属性名与持久化格式不变
+        property alias colorBtFollow: c_bt.follow
+        property alias colorBorderFollow: c_border.follow
+        property alias colorTextFollow: c_text.follow
 
-        property bool colorBtFollowCh: false
-        property bool colorBorderFollowCh: false
-        property bool colorTextFollowCh: true
+        property alias colorBtFollowCh: c_bt.followCh
+        property alias colorBorderFollowCh: c_border.followCh
+        property alias colorTextFollowCh: c_text.followCh
 
-        property color colorBt: appTheme.bgColor
-        property color colorText: appTheme.fontColor
-        property color colorBorder: appTheme.lineColor
+        property alias colorBt: c_bt.custom
+        property alias colorText: c_text.custom
+        property alias colorBorder: c_border.custom
 
-        property color colorBt_: {
-            if (colorBtFollowCh) {
-                if (ch_menu.bind_obj)
-                    ch_menu.bind_obj.color
-                else
-                    appTheme.bgColor
-            } else if (colorBtFollow)
-                appTheme.bgColor
-            else
-                colorBt
+        property alias colorBt_: c_bt.effective
+        property alias colorText_: c_text.effective
+        property alias colorBorder_: c_border.effective
+
+        // ThemeMenu 入口色块分半"所选|实显"的 raw 侧
+        property alias colorBtRaw: c_bt.raw
+        property alias colorTextRaw: c_text.raw
+        property alias colorBorderRaw: c_border.raw
+
+        property ThemeColor c_bt_: ThemeColor {
+            id: c_bt
+            follow: true; followCh: false
+            custom: appTheme.bgColor
+            themeColor: appTheme.bgColor
+            chObj: ch_menu.bind_obj
+            guard_on: false   // 拨盘按钮面=背景角色
         }
-        property color colorText_: {
-            if (colorTextFollowCh) {
-                if (ch_menu.bind_obj)
-                    ch_menu.bind_obj.color
-                else
-                    appTheme.fontColor
-            } else if (colorTextFollow)
-                appTheme.fontColor
-            else
-                colorText
-
+        property ThemeColor c_text_: ThemeColor {
+            id: c_text
+            follow: false; followCh: true
+            custom: appTheme.fontColor
+            themeColor: appTheme.fontColor
+            chObj: ch_menu.bind_obj
+            guard_on: true    // 中置名称文字=前景
         }
-        property color colorBorder_: {
-            if (colorBorderFollowCh) {
-                if (ch_menu.bind_obj)
-                    ch_menu.bind_obj.color
-                else
-                    appTheme.lineColor
-            } else if (colorBorderFollow) {
-                appTheme.lineColor
-            } else
-                colorBorder
+        property ThemeColor c_border_: ThemeColor {
+            id: c_border
+            follow: true; followCh: false
+            custom: appTheme.lineColor
+            themeColor: appTheme.lineColor
+            chObj: ch_menu.bind_obj
+            guard_on: false   // 外环=装饰边界
         }
 
         property var ctx
@@ -151,6 +158,7 @@ ResizableRectangle {
 
         Dial {
             id: slider_inside
+            input_enabled: root.__business_input_enabled
             //        color2: value_menu.attr.color
             property real target_value: 0
             //        height: root.height
@@ -166,7 +174,7 @@ ResizableRectangle {
                 // topMargin: g_settings.applyHScale(10)
                 leftMargin: g_settings.applyHScale(10)
                 rightMargin: g_settings.applyHScale(10)
-                topMargin: value_menu.attr.visible?0:g_settings.applyHScale(10)
+                topMargin: value_menu.attr.visible?root.text_gap:g_settings.applyHScale(10)
             }
 
             minimumValue: root.from
@@ -184,6 +192,9 @@ ResizableRectangle {
                 }
             ]
             function send(index=0, use_force_value=false, force_value=0) {
+                if (!root.__business_input_enabled
+                        || !sys_manager.command_enqueue_allowed)
+                    return;
                 var send_value;
                 if (use_force_value) {
                     send_value = force_value;
@@ -218,7 +229,7 @@ ResizableRectangle {
                 }
             }
             onPressedChanged: {
-                if (!pressed) {
+                if (!pressed && root.__business_input_enabled) {
                     send(1);
                 }
             }
@@ -587,6 +598,8 @@ ResizableRectangle {
                     title: model.text
                     color_mark_on: true
                     indicator_color: theme[model.parameter+"_"]
+                    // 分半"所选|实显"：守卫调整过才分半（raw==实显时基建自动单色）
+                    indicator_raw_color: theme[model.parameter+"Raw"]
                     MyMenuItem {
                         text: qsTr("自定义")
                         text_center: true
@@ -594,8 +607,11 @@ ResizableRectangle {
                         //                    selected: sys_manager.color_dialog.target_obj === this
                         selected: (sys_manager.color_dialog.parameter ===
                                    model.parameter)
-                        indicator_color: color_.length>0?
-                                             color_:appTheme.lineColor
+                        // 选中(自定义生效)时显示生效色并分半"所选|实显"；未选中=候选保真单色
+                        indicator_color: checked?
+                                             theme[model.parameter+"_"]:
+                                             (color_.length>0? color_:appTheme.lineColor)
+                        indicator_raw_color: checked? theme[model.parameter]: undefined
                         tips_text: checked?
                                        qsTr("已选中，再点击可修改颜色"):
                                        qsTr("点击可选中自定义颜色，再点击可修改颜色")
@@ -639,6 +655,9 @@ ResizableRectangle {
                                 return appTheme.bgColor
                             }
                         }
+                        // 选中时分半"通道原色|实显"（接口色=钳后）
+                        indicator_raw_color: (checked && ch_menu.bind_obj)?
+                                                 ch_menu.bind_obj.base_color: undefined
 
                         onTriggered: {
                             theme[model.parameter + "Follow"] = false;

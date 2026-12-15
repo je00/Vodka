@@ -3,10 +3,32 @@ import QtQuick.Controls 2.12
 import QtQuick.Extras 1.4
 import QtQml 2.13
 import MyModules 1.0
+import "../Library/Modules"
 
 ResizableRectangle {
     id: root
+    context_menu: menu
     property string path:  "Light"
+    property bool __business_cancel_gate: false
+    property bool __business_armed: false
+    business_cancel_handler: function() {
+        root.__cancel_pending_business();
+    }
+
+    function __business_action_allowed() {
+        return root.__business_input_enabled
+                && !root.__business_cancel_gate;
+    }
+
+    function __cancel_pending_business() {
+        // 点击型控件先撤销提交资格，再临时禁用一拍以释放 MouseArea 抓取。
+        root.__business_armed = false;
+        root.__business_cancel_gate = true;
+        Qt.callLater(function() {
+            root.__business_cancel_gate = false;
+        });
+    }
+
     property Item ref: Loader {
         active: false
         sourceComponent: Component {
@@ -29,7 +51,9 @@ ResizableRectangle {
         color: "#D0D0D0"
         width: (hovered||!hide_border)?g_settings.applyHScale(1):0
     }
-    property real scaleToOrigin: Math.min(root.width/g_settings.applyVScale(80), root.height/g_settings.applyVScale(120))
+    property real scaleToOrigin: Math.min(root.width/g_settings.applyHScale(80), root.height/g_settings.applyHScale(120))
+    // 文本与灯体的净距，凑齐字体行框残留后视觉约 6~8px
+    readonly property real text_gap: g_settings.applyHScale(4)
 
     property real bottom_value: -1
     property real top_value: 1
@@ -37,20 +61,47 @@ ResizableRectangle {
     property bool fix_size: true
 
     property bool three_color_mode: false
-    property bool light_color_link_ch: true
-    property string light_color: "#0080ff"
-    property color light_color_: {
-        if (light_color_link_ch && ch_menu.bind_obj)
-            ch_menu.bind_obj.color
-        else
-            light_color
-    }
+    // 灯色三态+守卫下沉共享基建 ThemeColor；对外属性名与持久化格式不变
+    property alias light_color_link_ch: c_light.followCh
+    property alias light_color: c_light.custom
+    property alias light_color_: c_light.effective
     property bool reverse_logic: false
 
     property bool hide_border: true
-    property string light_color1: "red"
-    property string light_color2: "yellow"
-    property string light_color3: "green"
+    // 三色模式的三个自定义状态色：同样经守卫出口渲染（_后缀），custom 存所选原值
+    property alias light_color1: c_light1.custom
+    property alias light_color2: c_light2.custom
+    property alias light_color3: c_light3.custom
+    property alias light_color1_: c_light1.effective
+    property alias light_color2_: c_light2.effective
+    property alias light_color3_: c_light3.effective
+
+    property ThemeColor c_light_: ThemeColor {
+        id: c_light
+        follow: false; followCh: true
+        custom: "#0080ff"
+        chObj: ch_menu.bind_obj
+        chFallback: custom   // 未绑通道回退自定义色（原行为）
+        guard_on: true       // 灯体+辉光=状态信息
+    }
+    property ThemeColor c_light1_: ThemeColor {
+        id: c_light1
+        follow: false; followCh: false
+        custom: "red"
+        guard_on: true
+    }
+    property ThemeColor c_light2_: ThemeColor {
+        id: c_light2
+        follow: false; followCh: false
+        custom: "yellow"
+        guard_on: true
+    }
+    property ThemeColor c_light3_: ThemeColor {
+        id: c_light3
+        follow: false; followCh: false
+        custom: "green"
+        guard_on: true
+    }
     property real value: ch_menu.bind_obj?
                              ch_menu.bind_obj.value.toFixed(value_menu.attr.decimal):
                              "0"
@@ -60,7 +111,7 @@ ResizableRectangle {
         target: mouse
         function onClicked(mouse) {
             if (mouse.button === Qt.RightButton)
-                menu.popup();
+                root.open_context_menu(menu, mouse.x, mouse.y);
         }
     }
 
@@ -79,9 +130,9 @@ ResizableRectangle {
             y: {
                 var result = (parent.height - height)/2;
                 if (value_text.visible)
-                    result += value_text.height/2;
+                    result += (value_text.height + root.text_gap)/2;
                 if (name_text.visible)
-                    result -= name_text.height/2;
+                    result -= (name_text.height + root.text_gap)/2;
                 return result;
             }
 
@@ -89,9 +140,9 @@ ResizableRectangle {
             height: {
                 var result =  parent.height
                 if (value_text.visible)
-                    result -= value_text.height;
+                    result -= value_text.height + root.text_gap;
                 if (name_text.visible)
-                    result -= name_text.height;
+                    result -= name_text.height + root.text_gap;
                 result = Math.min(parent.width, result);
                 return result;
             }
@@ -102,7 +153,7 @@ ResizableRectangle {
             // }
 
             property bool active_: false
-            property color color_: light_color1
+            property color color_: light_color1_
             active: {
                 if (ch_menu.bind_obj) {
                     if (three_color_mode)
@@ -127,12 +178,12 @@ ResizableRectangle {
                     light_color_
                 else if (ch_menu.bind_obj) {
                     if (root.value < three_color_model.get(0).value)
-                        light_color1
+                        light_color1_
                     else if (root.value >= three_color_model.get(0).value &&
                              root.value < three_color_model.get(1).value)
-                        light_color2
+                        light_color2_
                     else if (root.value > three_color_model.get(1).value)
-                        light_color3
+                        light_color3_
                 } else {
                     color_
                 }
@@ -143,22 +194,59 @@ ResizableRectangle {
                 anchors.centerIn: parent
                 width: Math.min(parent.width, parent.height)*2/3
                 height: width
+                visible: !root.__business_cancel_gate
+                enabled: root.__business_action_allowed()
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                property real __drag_x0: 0
+                property real __drag_y0: 0
+                property bool __drag_hinted: false
 
+                onPressed: {
+                    __drag_x0 = mouse.x;
+                    __drag_y0 = mouse.y;
+                    __drag_hinted = false;
+                    root.__business_armed =
+                            root.__business_action_allowed();
+                }
+                onPositionChanged: {
+                    if (!pressed || __drag_hinted)
+                        return;
+                    if ((Math.abs(mouse.x - __drag_x0) + Math.abs(mouse.y - __drag_y0))
+                            >= g_settings.applyHScale(24)) {
+                        __drag_hinted = true;
+                        root.notify_run_drag_attempt("widget");
+                    }
+                }
+                // 与分段按钮相同：clicked 在 released 后同步到达，故延后一拍兜底清 armed。
+                onReleased: {
+                    __drag_hinted = false;
+                    Qt.callLater(function() {
+                        root.__business_armed = false;
+                    });
+                }
+                onCanceled: {
+                    __drag_hinted = false;
+                    root.__business_armed = false;
+                }
                 onClicked: {
+                    var commit = root.__business_armed
+                            && root.__business_action_allowed();
+                    root.__business_armed = false;
+                    if (!commit)
+                        return;
                     if (three_color_mode) {
-                        if (light_bt.color === light_color1) {
+                        if (Qt.colorEqual(light_bt.color, light_color1_)) {
                             if (!ch_menu.bind_obj)
-                                light_bt.color_ = light_color2;
+                                light_bt.color_ = light_color2_;
                             send_command(2);
-                        } else if (light_bt.color === light_color2) {
+                        } else if (Qt.colorEqual(light_bt.color, light_color2_)) {
                             if (!ch_menu.bind_obj)
-                                light_bt.color_ = light_color3;
+                                light_bt.color_ = light_color3_;
                             send_command(3);
-                        } else if (light_bt.color === light_color3) {
+                        } else if (Qt.colorEqual(light_bt.color, light_color3_)) {
                             if (!ch_menu.bind_obj)
-                                light_bt.color_ = light_color1;
+                                light_bt.color_ = light_color1_;
                             send_command(4);
                         }
                     } else {
@@ -171,6 +259,9 @@ ResizableRectangle {
                     }
                 }
                 function send_command(argment_index) {
+                    // 本地状态改变与发送共用同一许可；这里再守一次迟到回调。
+                    if (!root.__business_action_allowed())
+                        return;
                     var press_argument = argument_model.get(argment_index);
                     sys_manager.send_command(name_menu.attr.name,
                                              cmd_menu.bind_obj,
@@ -185,6 +276,7 @@ ResizableRectangle {
             id: value_text
             anchors {
                 bottom: light_bt.top
+                bottomMargin: root.text_gap
                 horizontalCenter: parent.horizontalCenter
             }
             text: ch_menu.bind_obj?
@@ -202,6 +294,7 @@ ResizableRectangle {
             tips_text: name_menu.attr.tips_text
             anchors {
                 top: light_bt.bottom
+                topMargin: root.text_gap
                 horizontalCenter: parent.horizontalCenter
             }
             text: name_menu.attr.name
@@ -363,8 +456,7 @@ ResizableRectangle {
             }
             MyMenuItem {
                 visible: !three_color_mode
-                text: qsTr("逻辑:") + ((reverse_logic?"<":">") +
-                          qsTr("阈值时,灯亮"))
+                text: qsTr("逻辑:%1阈值时,灯亮").arg(reverse_logic ? "<" : ">")
                 tips_text: qsTr("点击可切换逻辑")
                 onTriggered: reverse_logic = !reverse_logic
             }
@@ -402,7 +494,9 @@ ResizableRectangle {
                 tips_text: checked?
                                qsTr("已选中，再点击可修改颜色"):
                                qsTr("点击可选中自定义颜色，再点击可修改颜色")
-                indicator_color: light_color
+                // 选中(自定义生效)时显示生效色并分半"所选|实显"；未选中=候选保真
+                indicator_color: checked? light_color_: light_color
+                indicator_raw_color: checked? light_color: undefined
                 color_mark_on: true
                 checked: !light_color_link_ch
                 onTriggered: {
@@ -424,6 +518,9 @@ ResizableRectangle {
                 indicator_color: ch_menu.bind_obj?
                                      ch_menu.bind_obj.color:
                                      "white"
+                // 选中时分半"通道原色|实显"（接口色=钳后）
+                indicator_raw_color: (checked && ch_menu.bind_obj)?
+                                         ch_menu.bind_obj.base_color: undefined
                 onTriggered: light_color_link_ch = !light_color_link_ch
             }
             MyMenuItem {
@@ -431,7 +528,9 @@ ResizableRectangle {
                 visible: three_color_mode
                 text: qsTr("颜色 ( -∞ ,阈值1)")
                 tips_text: text + ":" + color
-                indicator_color: light_color1
+                // 三色恒生效：实显=钳后，分半展示"所选|实显"
+                indicator_color: light_color1_
+                indicator_raw_color: light_color1
                 color_mark_on: true
                 onTriggered: {
                     sys_manager.open_color_dialog(
@@ -447,7 +546,8 @@ ResizableRectangle {
                 visible: three_color_mode
                 text: qsTr("颜色 [阈值1,阈值2)")
                 tips_text: text + ":" + color
-                indicator_color: light_color2
+                indicator_color: light_color2_
+                indicator_raw_color: light_color2
                 color_mark_on: true
                 onTriggered: {
                     sys_manager.open_color_dialog(
@@ -463,7 +563,8 @@ ResizableRectangle {
                 visible: three_color_mode
                 text: qsTr("颜色 [阈值2, +∞ )")
                 tips_text: text + ":" + color
-                indicator_color: light_color3
+                indicator_color: light_color3_
+                indicator_raw_color: light_color3
                 color_mark_on: true
                 onTriggered: {
                     sys_manager.open_color_dialog(
