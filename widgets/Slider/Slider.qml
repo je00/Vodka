@@ -138,7 +138,6 @@ ResizableRectangle {
     MySlider {
         id: slider_inside
         z: 10
-        input_enabled: root.__business_input_enabled
         color2: value_menu.attr.color
         property real target_value: 500
         height: root.height/6
@@ -165,8 +164,7 @@ ResizableRectangle {
             }
         ]
         function send(index=0, use_force_value=false, force_value=0) {
-            if (!root.__business_input_enabled
-                    || !sys_manager.command_enqueue_allowed)
+            if (!sys_manager.command_enqueue_allowed)
                 return;
             var send_value;
             if (use_force_value) {
@@ -209,8 +207,10 @@ ResizableRectangle {
                 root_spinbox.value = value.toFixed(value_menu.attr.decimal);
             }
         }
+        onWheel_used: root.notify_business_interaction()
+        // 取消脉冲令 pressed 变 false：取消属静默收尾，不补发松手指令。
         onPressedChanged: {
-            if (!pressed && root.__business_input_enabled) {
+            if (!pressed && !__cancel_input_pulse) {
                 send(1);
             }
         }
@@ -246,7 +246,7 @@ ResizableRectangle {
         }
         MySpinBox {
             id: root_spinbox
-            operation_enabled: root.__business_input_enabled
+            onWheel_used: root.notify_business_interaction()
             input_finished_dalay: 200
             anchors {
                 verticalCenter: parent.verticalCenter

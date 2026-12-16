@@ -158,7 +158,6 @@ ResizableRectangle {
 
         Dial {
             id: slider_inside
-            input_enabled: root.__business_input_enabled
             //        color2: value_menu.attr.color
             property real target_value: 0
             //        height: root.height
@@ -192,8 +191,7 @@ ResizableRectangle {
                 }
             ]
             function send(index=0, use_force_value=false, force_value=0) {
-                if (!root.__business_input_enabled
-                        || !sys_manager.command_enqueue_allowed)
+                if (!sys_manager.command_enqueue_allowed)
                     return;
                 var send_value;
                 if (use_force_value) {
@@ -228,8 +226,9 @@ ResizableRectangle {
                     }
                 }
             }
+            // 取消会令 pressed 变 false：取消属静默收尾，不补发松手指令。
             onPressedChanged: {
-                if (!pressed && root.__business_input_enabled) {
+                if (!pressed && !__cancel_input_pulse) {
                     send(1);
                 }
             }

@@ -125,7 +125,6 @@ ResizableRectangle {
 
         Joystick {
             id: slider_inside
-            input_enabled: root.__business_input_enabled
             readonly property int stepSizeString: ""+stepSize
             //        snapMode: Dial.SnapAlways
             color: theme.colorBorder_
@@ -162,8 +161,7 @@ ResizableRectangle {
             to: root.to
             stepSize: root.step_size
             function send(index=0) {
-                if (!root.__business_input_enabled
-                        || !sys_manager.command_enqueue_allowed)
+                if (!sys_manager.command_enqueue_allowed)
                     return;
                 var send_value;
                 var xvalue_string = slider_inside.xValue.toFixed(stepDecimals)
@@ -190,8 +188,9 @@ ResizableRectangle {
                 send(0);
             }
 
+            // 取消脉冲令 pressed 变 false：取消属静默收尾，不补发松手指令。
             onPressedChanged: {
-                if (!pressed && root.__business_input_enabled) {
+                if (!pressed && !__cancel_input_pulse) {
                     send(1);
                 }
             }

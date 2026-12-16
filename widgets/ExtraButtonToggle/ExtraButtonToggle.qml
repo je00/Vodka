@@ -201,9 +201,9 @@ ResizableRectangle {
         property bool waiting: false
 
         checked: false
-        enabled: root.__business_input_enabled
         // 每边让位 12：Extras 按钮内置 MouseArea 填满控件矩形且无法加 margins，只能缩本体
-        // 给边缘移动/缩放带腾位（与 Button 命中区 margins=12 同一语义，否则原生尺寸下拖不动）
+        // 给边缘移动/缩放带腾位（否则原生尺寸下拖不动）。内置 MouseArea 仅在指针仍在
+        // 按钮内松手时切换 checked，移出再松手静默取消。
         width: Math.min(parent.width, parent.height) - g_settings.applyHScale(24)
         height: width
         anchors.centerIn: parent
@@ -329,7 +329,7 @@ ResizableRectangle {
         }
 
         onPressedChanged: {
-            if (pressed && root.__business_input_enabled)
+            if (pressed)
                 root.__business_armed = true;
         }
 
@@ -339,8 +339,7 @@ ResizableRectangle {
             if (waiting)
                 return;
 
-            if (!root.__business_input_enabled
-                    || root.__business_canceling) {
+            if (root.__business_canceling) {
                 waiting = true;
                 checked = root.__committed_checked;
                 waiting = false;
@@ -386,7 +385,7 @@ ResizableRectangle {
     }
 
    function send_command(argment_index) {
-       if (!root.__business_input_enabled || root.__business_canceling)
+       if (root.__business_canceling)
            return;
        var press_argument = argument_model.get(argment_index);
        sys_manager.send_command(name_menu.attr.name,

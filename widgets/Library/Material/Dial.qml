@@ -46,14 +46,13 @@ T.Dial {
     property color color: appTheme.mainColor
     property color handleColor: appTheme.mainColor
     property real customScale: 1
-    property bool input_enabled: true
     property bool __cancel_input_pulse: false
     property bool __canceling_input: false
     property int __cancel_input_generation: 0
     property real mouseValueOrigin
     property real mouseValue: mouseValueOrigin.toFixed(stepDecimals)
-    activeFocusOnTab: input_enabled
-    enabled: input_enabled && !__canceling_input
+    activeFocusOnTab: true
+    enabled: !__canceling_input
 
     property int stepDecimals:{
         var stepSize_str = "" + stepSize;
@@ -70,8 +69,7 @@ T.Dial {
     function cancel_input() {
         var generation = ++__cancel_input_generation;
         __canceling_input = true;
-        // 透传 MouseArea 退出可见树，同时至少短暂禁用 T.Dial，释放模板内部 grab；
-        // input_enabled=false 时，取消脉冲结束后仍保持禁用。
+        // 透传 MouseArea 退出可见树，同时短暂禁用 T.Dial，释放模板内部 grab。
         __cancel_input_pulse = true;
         control.focus = false;
         Qt.callLater(function() {
@@ -82,12 +80,7 @@ T.Dial {
         });
     }
 
-    onInput_enabledChanged: {
-        if (!input_enabled)
-            cancel_input();
-    }
-
-    Keys.enabled: input_enabled && !__canceling_input
+    Keys.enabled: !__canceling_input
 
     background: Rectangle {
         antialiasing: true
@@ -130,25 +123,25 @@ T.Dial {
 
     MyMouseArea {
         id: mouseArea
-        // input 关闭后本层恢复可见并消费新按下；取消脉冲期间退出以释放已有 grab。
+        // 取消脉冲期间退出可见树以释放已有 grab；按下默认透传给 T.Dial。
         visible: !control.__cancel_input_pulse
         property real mouseXPressed: -1
         property real mouseYPressed: -1
         property real handleXPressed: -1
         property real handleYPressed: -1
 
-        cursorShape: control.input_enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-        hoverEnabled: control.input_enabled
+        cursorShape: Qt.PointingHandCursor
+        hoverEnabled: true
         parent: control.background.parent
         anchors.fill: parent
 
         onPositionChanged: {
-            if (!control.input_enabled || control.__canceling_input)
+            if (control.__canceling_input)
                 return;
             mouseValueOrigin = valueFromPoint(mouseX, mouseY);
         }
         onPressed: {
-            if (!control.input_enabled || control.__canceling_input) {
+            if (control.__canceling_input) {
                 mouse.accepted = true;
                 return;
             }

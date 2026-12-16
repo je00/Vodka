@@ -54,8 +54,7 @@ ResizableRectangle {
     property real label_inset: 0.25
     property bool __ratio_cancel_pulse: false
     property int __ratio_cancel_generation: 0
-    readonly property bool __ratio_drag_enabled:
-        root.__business_input_enabled && !__ratio_cancel_pulse
+    readonly property bool __ratio_drag_enabled: !__ratio_cancel_pulse
     readonly property real scaleToOrigin: (Math.min(gauge.width, gauge.height)/(g_settings.applyHScale(250)))
     readonly property real danger: parseFloat((root.from + (root.to - root.from)*danger_ratio).toFixed(fix_decimal))
     readonly property int fix_decimal: Math.max(6, decimal)

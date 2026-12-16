@@ -185,9 +185,9 @@ ResizableRectangle {
 
         height: width
         checked: false
-        enabled: root.__business_input_enabled
         // 每边让位 12：Extras 按钮内置 MouseArea 填满控件矩形且无法加 margins，只能缩本体
-        // 给边缘移动/缩放带腾位（与 Button 命中区 margins=12 同一语义，否则原生尺寸下拖不动）
+        // 给边缘移动/缩放带腾位（否则原生尺寸下拖不动）。激活需在按钮内按满读条；
+        // 已激活时需原地松手才关闭，移出再松手静默取消（见 BusinessDelayButton）。
         width: Math.min(parent.width, parent.height) - g_settings.applyHScale(24)
         anchors.centerIn: parent
         style: DelayButtonStyle {
@@ -308,7 +308,7 @@ ResizableRectangle {
             if (waiting)
                 return;
 
-            if (!root.__business_input_enabled || button.canceling)
+            if (button.canceling)
                 return;
 
             if (ch_menu.bind_obj) {
@@ -329,7 +329,7 @@ ResizableRectangle {
             }
         }
         onPressedChanged: {
-            if (button.canceling || !root.__business_input_enabled)
+            if (button.canceling)
                 return;
             if (!pressed && root.bound) {
                 if (!ch_menu.bind_obj) {
@@ -339,7 +339,7 @@ ResizableRectangle {
         }
     }
    function send_command(argment_index) {
-       if (!root.__business_input_enabled || button.canceling)
+       if (button.canceling)
            return;
        var press_argument = argument_model.get(argment_index);
        sys_manager.send_command(name_menu.attr.name,

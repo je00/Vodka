@@ -49,11 +49,9 @@ Control {
     property real yValue
     property real mouseXValueOrigin
     property real mouseYValueOrigin
-    property bool input_enabled: true
     property bool __cancel_input_pulse: false
     property int __cancel_input_generation: 0
-    readonly property bool __input_surface_visible:
-        input_enabled && !__cancel_input_pulse
+    readonly property bool __input_surface_visible: !__cancel_input_pulse
     property bool pressed:
         __input_surface_visible && mouseArea.pressed && isMouseInHandle()
     property real from: -1
@@ -85,11 +83,6 @@ Control {
             if (generation === control.__cancel_input_generation)
                 control.__cancel_input_pulse = false;
         });
-    }
-
-    onInput_enabledChanged: {
-        if (!input_enabled)
-            cancel_input();
     }
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,

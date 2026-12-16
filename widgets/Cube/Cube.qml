@@ -100,8 +100,7 @@ ResizableRectangle {
     }
 
     function __business_action_allowed() {
-        return root.__business_input_enabled
-                && !root.__business_cancel_gate;
+        return !root.__business_cancel_gate;
     }
 
     function __clear_business_interaction() {
@@ -843,6 +842,7 @@ ResizableRectangle {
         onWheel: {
             if (!root.__business_action_allowed())
                 return;
+            root.notify_business_interaction();
             var scale = root.scale;
             if (wheel.angleDelta.y > 0) {
                 scale *= 1.1;
@@ -937,6 +937,7 @@ ResizableRectangle {
 
         delegate: MySpinBox {
             id: angle_input
+            onWheel_used: root.notify_business_interaction()
             font.pixelSize: g_settings.fontPixelSizeNormal * Math.max(1, root.scaleToOrigin)
             required property var model
             auto_size: false
@@ -1011,6 +1012,7 @@ ResizableRectangle {
 
         delegate: MySpinBox {
             id: position_input
+            onWheel_used: root.notify_business_interaction()
             required property var model
             font.pixelSize: g_settings.fontPixelSizeNormal * Math.max(1, root.scaleToOrigin)
             auto_size: false

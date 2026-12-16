@@ -26,6 +26,8 @@ ResizableRectangle {
 
     color: "transparent"
     full_parent_enabled: true
+    // 纯展示控件：本体无业务操作，可直接拖动移动
+    body_drag_enabled: true
     width: g_settings.applyHScale(200)
     height: g_settings.applyVScale(46)   // 与 SegmentedButton 默认高一致（本体=46-2×4=38）
     minimumWidth: g_settings.applyHScale(100)

@@ -27,13 +27,12 @@ ResizableRectangle {
     }
 
     function __business_action_allowed() {
-        return root.__business_input_enabled
-                && !root.__business_cancel_gate;
+        return !root.__business_cancel_gate;
     }
 
     function __cancel_pending_business() {
         // 先撤销本次按压资格，再短暂禁用 MouseArea 令其立即释放抓取。
-        // 下一事件循环只恢复取消门；布局态仍由业务输入许可继续禁用。
+        // 下一事件循环恢复取消门。
         root.__business_armed = false;
         root.__business_cancel_gate = true;
         Qt.callLater(function() {
@@ -117,8 +116,9 @@ ResizableRectangle {
     }
 
     // 本体沉入根内 4px（同 SegmentedButton 的外/内框间距）：根=移动/缩放功能壳，
-    // 本体自带边框即控件视觉外框
+    // 本体自带边框即控件视觉外框，也是 bt_mouse 的命中区
     Rectangle {
+        id: bt_face
         scale: bt_mouse.pressed?0.95:1
         border.color: theme.colorBorder_
         border.width: theme.borderWidth
@@ -148,48 +148,27 @@ ResizableRectangle {
         visible: !root.__business_cancel_gate
         enabled: !bound_bt_name.editing
                  && root.__business_action_allowed()
-        anchors {
-            fill: parent
-            margins: g_settings.applyHScale(12)
-        }
+        // 命中区与可见本体同一矩形，可见边缘即可点击边缘
+        anchors.fill: bt_face
         hoverEnabled: !bound_bt_name.editing
 //        propagateComposedEvents: true
-        property real __drag_x0: 0
-        property real __drag_y0: 0
-        property bool __drag_hinted: false
         onPressed: {
-            __drag_x0 = mouse.x;
-            __drag_y0 = mouse.y;
-            __drag_hinted = false;
             root.__business_armed =
                     root.__business_action_allowed();
             if (root.__business_armed)
                 send_command(0);
         }
-        onPositionChanged: {
-            if (!pressed || __drag_hinted)
-                return;
-            if ((Math.abs(mouse.x - __drag_x0) + Math.abs(mouse.y - __drag_y0))
-                    >= g_settings.applyHScale(24)) {
-                __drag_hinted = true;
-                root.notify_run_drag_attempt("widget");
-            }
-        }
         onReleased: {
-            __drag_hinted = false;
             var commit = root.__business_armed
                     && root.__business_action_allowed();
             root.__business_armed = false;
             if (commit)
                 send_command(1);
         }
-        onCanceled: {
-            __drag_hinted = false;
-            root.__business_armed = false;
-        }
+        onCanceled: root.__business_armed = false
         onDoubleClicked: {}
         function send_command(argment_index) {
-            // 发送前二次检查，防止模式切换与 release 回调处于同一事件批次。
+            // 发送前二次检查，防止取消与 release 回调处于同一事件批次。
             if (!root.__business_action_allowed())
                 return;
             var press_argument = argument_model.get(argment_index);

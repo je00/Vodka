@@ -11,6 +11,9 @@
 //   ResizableRectangle 基类          可拖拽改尺寸；常用 width/height/minimumWidth/
 //                                    minimumHeight/color/border/radius
 //   root.mouse                       基类开放的 MouseArea（如右键弹出菜单）
+//   business_cancel_handler          Esc / 页锁定 / 销毁时基类回调，撤销进行中的业务手势
+//   body_drag_enabled                纯展示控件置 true，可直接拖本体移动
+//   notify_business_interaction()    控件自己接管滚轮时调用，让基类清掉单选框
 //
 // ■ 注入的全局对象
 //   g_settings                       DPI/字体缩放：applyHScale(px)/applyVScale(px)
@@ -70,8 +73,7 @@ ResizableRectangle {
     }
 
     function __business_action_allowed() {
-        return root.__business_input_enabled
-                && !root.__business_cancel_gate;
+        return !root.__business_cancel_gate;
     }
 
     function __cancel_pending_business() {
@@ -95,8 +97,8 @@ ResizableRectangle {
         }
     }
 
-    color: "white"
-    border.width: 1
+    // 根只承担移动/缩放；可见本体沉入根内 4px，本体即业务命中区
+    color: "transparent"
 
     // 控件宽、高均为100像素
     width: g_settings.applyHScale(100)
@@ -151,13 +153,20 @@ ResizableRectangle {
         }
     }
 
+    Rectangle {
+        id: body
+        anchors.fill: parent
+        anchors.margins: g_settings.applyHScale(4)
+        color: "white"
+        border.width: 1
+    }
+
     MyMouseArea {
         id: business_mouse
         cursorShape: Qt.PointingHandCursor
         visible: !root.__business_cancel_gate
         enabled: root.__business_action_allowed()
-        anchors.fill: parent
-        anchors.margins: g_settings.applyHScale(10)
+        anchors.fill: body
         onPressed: {
             root.__business_armed =
                     root.__business_action_allowed();
@@ -173,7 +182,7 @@ ResizableRectangle {
         }
         onCanceled: root.__business_armed = false
         function send_command(argment_index) {
-            // 与事件入口分层守卫，避免切态同拍的迟到回调越权写入。
+            // 与事件入口分层守卫，避免取消同拍的迟到回调越权写入。
             if (!root.__business_action_allowed())
                 return;
             var press_argument = argument_model.get(argment_index);

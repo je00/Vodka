@@ -39,52 +39,40 @@ void JustFloat::ProcessingDatas(char *data, int count)
     frame_list_.clear();
 
 
-    int begin = 0, end = 0;
+    int begin = 0;
     for (int i = 3; i < count; i++) {
         char *data_ptr = data + i - 3;
         int frame_tail_data;
-        bool frame_is_valid = false;
 
         memcpy(&frame_tail_data, data_ptr, 4);
         if (frame_tail_data != static_cast<int>(0x7F800000))
             continue;
 
         // 已经匹配到帧尾 0x7f800000
-        end = i;
-
-        int image_size = 0;
         Frame frame;
 
-        if ((i + 4) < count) {
-            int frame_tail_data2;
-            memcpy(&frame_tail_data2, data + i + 1, 4);
-            if (frame_tail_data2 == static_cast<int>(0x7F800000)) {
-                // 匹配到2个连续的0x7f800000，这是个图片前导帧
-                i += 4;
-                if ((i - begin + 1) != 28) {
-                // 5个图片前导帧参数 + 2个帧尾，共7个整型数据，28byte
-                // 如果帧长度不等于28byte，说明图片前导帧格式错误
-                    break;
+        if (count - i > 4 && memcmp(data_ptr, data + i + 1, 4) == 0) {
+            // 双帧尾也可能来自末通道的 +Inf。坏前导按无效帧消费到第二个帧尾。
+            i += 4;
+            int image_id = -1;
+            int image_size = 0;
+            if (i - begin + 1 == 28) { // 5 个参数和 2 个帧尾
+                memcpy(&image_id, data + begin, 4);
+                memcpy(&image_size, data + begin + 4, 4);
+            }
+
+            if (image_id >= 0 && image_size >= 0) {
+                if (image_size > count - i - 1) {
+                    // 仅合法前导可以等待剩余图片数据
+                    return;
                 }
 
-
-                // 获取图片信息
-                int image_id;
                 int image_width;
                 int image_height;
                 RawImage::Format image_format;
-                memcpy(&image_id, data + i - 27, 4);
-                memcpy(&image_size, data + i - 23, 4);
-                memcpy(&image_width, data + i - 19, 4);
-                memcpy(&image_height, data + i - 15, 4);
-                memcpy(&image_format, data + i - 11, 4);
-                // !获取图片信息
-
-
-                if ((i + image_size) >= count) {
-                    // 图片长度超过缓冲区长度，可能还没接收完，直接返回，下次再来
-                    return;
-                }
+                memcpy(&image_width, data + begin + 8, 4);
+                memcpy(&image_height, data + begin + 12, 4);
+                memcpy(&image_format, data + begin + 16, 4);
                 if (image_id > (image_channels_.length() - 1)) {
                     // 图片id > 图片通道数量，扩充图片通道
                     // 在扩充图片通道之前，为过滤异常情况，保证发送了6帧大id的图片之后，再进行扩充
@@ -104,28 +92,19 @@ void JustFloat::ProcessingDatas(char *data, int count)
                 }
 
                 // 把图片数据结尾记录为帧尾，图片前导帧+图片数据，构成了一个图片数据包
-                end = i + image_size;
-                i = end;
-                frame_is_valid = true;  // 至此，可以确定这是一个合法的图片数据包
-            } else {
-                // 解析浮点数组，将其转换为采样数据
-                frame_is_valid = ProcessingFrame(data + begin, (i - begin) + 1, frame.datas_);
+                i += image_size;
+                frame.image_size_ = image_size;
+                frame.is_valid_ = true;
             }
         } else {
             // 解析浮点数组，将其转换为采样数据
-            frame_is_valid = ProcessingFrame(data + begin, (i - begin) + 1, frame.datas_);
+            frame.is_valid_ = ProcessingFrame(data + begin, (i - begin) + 1, frame.datas_);
         }
 
-        // 记录帧 是否合法，开始位置，结束位置，图片尺寸（如果为0，标识其不是图片数据包）
-        frame.is_valid_ = frame_is_valid;
         frame.start_index_ = begin;
-        frame.end_index_ = end;
-        frame.image_size_ = image_size;
+        frame.end_index_ = i;
         frame_list_.append(frame);
-        // !记录帧
-
-        begin = i+1;
-
+        begin = i + 1;
     }
 }
 

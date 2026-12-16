@@ -71,14 +71,12 @@ import MyModules 1.0
 Control {
     id: dial
 
-    activeFocusOnTab: input_enabled
+    activeFocusOnTab: true
 //    style: Settings.styleComponent(Settings.style, "DialStyle.qml", dial)
 
-    property bool input_enabled: true
     property bool __cancel_input_pulse: false
     property int __cancel_input_generation: 0
-    readonly property bool __input_surface_visible:
-        input_enabled && !__cancel_input_pulse
+    readonly property bool __input_surface_visible: !__cancel_input_pulse
 
     /*!
         \qmlproperty real Dial::value
@@ -187,11 +185,6 @@ Control {
             if (generation === dial.__cancel_input_generation)
                 dial.__cancel_input_pulse = false;
         });
-    }
-
-    onInput_enabledChanged: {
-        if (!input_enabled)
-            cancel_input();
     }
 
     Keys.enabled: dial.__input_surface_visible

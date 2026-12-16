@@ -16,8 +16,7 @@ ResizableRectangle {
     }
 
     function __business_action_allowed() {
-        return root.__business_input_enabled
-                && !root.__business_cancel_gate;
+        return !root.__business_cancel_gate;
     }
 
     function __cancel_pending_business() {
@@ -198,37 +197,19 @@ ResizableRectangle {
                 enabled: root.__business_action_allowed()
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                property real __drag_x0: 0
-                property real __drag_y0: 0
-                property bool __drag_hinted: false
 
                 onPressed: {
-                    __drag_x0 = mouse.x;
-                    __drag_y0 = mouse.y;
-                    __drag_hinted = false;
                     root.__business_armed =
                             root.__business_action_allowed();
                 }
-                onPositionChanged: {
-                    if (!pressed || __drag_hinted)
-                        return;
-                    if ((Math.abs(mouse.x - __drag_x0) + Math.abs(mouse.y - __drag_y0))
-                            >= g_settings.applyHScale(24)) {
-                        __drag_hinted = true;
-                        root.notify_run_drag_attempt("widget");
-                    }
-                }
-                // 与分段按钮相同：clicked 在 released 后同步到达，故延后一拍兜底清 armed。
+                // 与分段按钮相同：clicked 仅在指针仍在灯体内松手时随 released 同步到达，
+                // 移出再松手不触发；故延后一拍兜底清 armed。
                 onReleased: {
-                    __drag_hinted = false;
                     Qt.callLater(function() {
                         root.__business_armed = false;
                     });
                 }
-                onCanceled: {
-                    __drag_hinted = false;
-                    root.__business_armed = false;
-                }
+                onCanceled: root.__business_armed = false
                 onClicked: {
                     var commit = root.__business_armed
                             && root.__business_action_allowed();

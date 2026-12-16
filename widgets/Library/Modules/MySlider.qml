@@ -13,11 +13,11 @@ Slider {
     pressed: slider_mouse.pressed /*|| keys_pressed*/
     property color color1: appTheme.lineColor
     property color color2: appTheme.mainColor
-    property bool input_enabled: true
     property bool __cancel_input_pulse: false
     property int __cancel_input_generation: 0
-    readonly property bool __input_surface_visible:
-        input_enabled && !__cancel_input_pulse
+    readonly property bool __input_surface_visible: !__cancel_input_pulse
+    // 滚轮被本控件消费时发出，供外层控件通知画布清掉单选框
+    signal wheel_used()
     property real mouseValue:
     {
         return Math.max(from,
@@ -52,11 +52,6 @@ Slider {
             if (generation === root.__cancel_input_generation)
                 root.__cancel_input_pulse = false;
         });
-    }
-
-    onInput_enabledChanged: {
-        if (!input_enabled)
-            cancel_input();
     }
 
     background: Rectangle {
@@ -125,6 +120,7 @@ Slider {
                 wheel.accepted = true;
                 return;
             }
+            root.wheel_used();
             if (wheel.angleDelta.y > 0)
                 increase();
             else

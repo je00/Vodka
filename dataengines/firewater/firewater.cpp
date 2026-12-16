@@ -12,21 +12,32 @@ FireWater::~FireWater()
 
 }
 
+static bool parseImageHeader(const QList<QString> &fields, int (&values)[5])
+{
+    if (fields.size() != 5)
+        return false;
+
+    for (int n = 0; n < 5; ++n) {
+        bool ok;
+        values[n] = fields[n].toInt(&ok);
+        if (!ok)
+            return false;
+    }
+    return values[0] >= 0 && values[1] >= 0; // 图片编号、大小
+}
+
 // 帧结构：任意字符串 : CSV结构的数据 \n
 void FireWater::ProcessingDatas(char *data, int count)
 {
     frame_list_.clear();
-    int begin = 0, end = 0;
+    int begin = 0;
     for (int i = 0; i < count; i++) {
         if (data[i] != '\n')
             continue;
 
         // 已找到帧尾 —— '\n'
-        end = i;
-        bool frame_is_valid = false;
         char *frame_head_ptr = data + begin;
         int frame_count = i - begin + 1;
-        int image_size = 0;
         Frame frame;
 
         // 将分别位于':'左右两侧的任意字符串和CSV结构的数据分割
@@ -42,25 +53,23 @@ void FireWater::ProcessingDatas(char *data, int count)
                 // 采用最后一个':'后面的数据作为有效CSV数据
                 begin += frame_count - name_and_datas.last().length() - 2;
             }
-            QVector<float> dd;
             QString name =  name_and_datas[name_and_datas.size()-2].trimmed();
             QList<QString> datas = name_and_datas[name_and_datas.size()-1].trimmed().split(',');
-            if (name == "image") {
-                // 图片前导帧
-                if (datas.length() != 5) {
-                    // 图片前导帧异常
-                    break;
+            int params[5];
+            if (name != "image") {
+                // 解析CSV数据，将其转换为采样数据
+                for (int i = 0; i < datas.length(); i++) {
+                    float value = datas[i].trimmed().toFloat();
+                    frame.datas_.append(value);
                 }
-
-                // 获取图片信息
-                int image_id        = datas[0].toInt();
-                image_size          = datas[1].toInt();
-                int image_width     = datas[2].toInt();
-                int image_height    = datas[3].toInt();
-                RawImage::Format image_format = static_cast<RawImage::Format>(
-                                      datas[4].toInt());
-                // !获取图片信息
-
+                frame.is_valid_ = true;
+            } else if (parseImageHeader(datas, params)) {
+                // 坏前导按无效行消费，只有合法前导才等待图片数据。
+                const int image_id = params[0];
+                const int image_size = params[1];
+                const int image_width = params[2];
+                const int image_height = params[3];
+                const auto image_format = static_cast<RawImage::Format>(params[4]);
 
                 if ((count - (i + 1)) < image_size) {
                     // 图片长度超过缓冲区长度，可能还没接收完，直接返回，下次再来
@@ -87,17 +96,10 @@ void FireWater::ProcessingDatas(char *data, int count)
                 }
 
                 // 把图片数据结尾记录为帧尾，图片前导帧+图片数据，构成了一个图片数据包
-                end = i + image_size;
-                i = end;
-                frame_is_valid = true;  // 至此，可以确定这是一个合法的图片数据包
-            } else {
-                // 解析CSV数据，将其转换为采样数据
-                for (int i = 0; i < datas.length(); i++) {
-                    float value = datas[i].trimmed().toFloat();
-                    frame.datas_.append(value);
-                }
+                i += image_size;
+                frame.image_size_ = image_size;
+                frame.is_valid_ = true;
             }
-            frame_is_valid = true;      // 至此，可以确定这是一个合法的采样数据包
         } else {
             // 以下代码对不以冒号开头的纯CSV数据添加支持
             QList<QString> datas = frame_str.trimmed().split(',');
@@ -110,18 +112,12 @@ void FireWater::ProcessingDatas(char *data, int count)
                 }
                 frame.datas_.append(value);
             }
-            if (frame.datas_.length() > 0)
-                frame_is_valid = true;      // 至此，可以确定这是一个合法的采样数据包
+            frame.is_valid_ = !frame.datas_.isEmpty();
         }
 
-        // 记录帧 是否合法，开始位置，结束位置，图片尺寸（如果为0，标识其不是图片数据包）
-        frame.is_valid_ = frame_is_valid;
         frame.start_index_ = begin;
-        frame.end_index_ = end;
-        frame.image_size_ = image_size;
+        frame.end_index_ = i;
         frame_list_.append(frame);
-        // !记录帧
-
-        begin = i+1;
+        begin = i + 1;
     }
 }

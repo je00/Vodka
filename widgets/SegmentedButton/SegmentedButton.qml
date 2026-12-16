@@ -71,8 +71,7 @@ ResizableRectangle {
     }
 
     function __business_action_allowed() {
-        return root.__business_input_enabled
-                && !root.__business_cancel_gate;
+        return !root.__business_cancel_gate;
     }
 
     function __cancel_pending_business() {
@@ -365,7 +364,7 @@ ResizableRectangle {
 
     // 点击段：更新本地选中 + 发送该段参数（未绑命令时 send_command 内部行为同 Button）
     function segment_clicked(index) {
-        // 提交点二次守卫：权限变化与 clicked 同拍时不更新本地态也不写入。
+        // 提交点二次守卫：取消与 clicked 同拍时不更新本地态也不写入。
         if (!root.__business_action_allowed())
             return;
         var seg = segment_model.get(index);

@@ -41,8 +41,7 @@ ResizableRectangle {
     property bool danger_reverse: false
     property bool __ratio_cancel_pulse: false
     property int __ratio_cancel_generation: 0
-    readonly property bool __ratio_drag_enabled:
-        root.__business_input_enabled && !__ratio_cancel_pulse
+    readonly property bool __ratio_drag_enabled: !__ratio_cancel_pulse
 
     readonly property real base:        (root.from + (root.to - root.from)*base_ratio).toFixed(fix_decimal)
     readonly property real danger_from: (root.from + (root.to - root.from)*danger_from_ratio).toFixed(fix_decimal)
